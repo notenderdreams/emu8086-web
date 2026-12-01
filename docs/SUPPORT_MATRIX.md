@@ -80,7 +80,7 @@ Raw `.bin` files do not carry presets; importing/exporting external `.binf` side
 ## Interrupt services
 | Vector | Functions | Notes |
 |---|---|---|
-| INT 21h | 00h, 01h, 02h, 06h, 07h, 08h, 09h, 0Ah, 0Bh, 0Ch, 25h, 2Ah, 2Ch, 35h, 4Ch | 09h fails after 2000 bytes without `$`; 0Ah supports backspace; 4Ch reports the exit code |
+| INT 21h | 00h, 01h, 02h, 06h, 07h, 08h, 09h, 0Ah, 0Bh, 0Ch, 25h, 2Ah, 2Ch, 35h, 3Ch–42h, 4Ch | 3Ch–42h work on an in-memory disk (no folders, lost on page reload); 09h fails after 2000 bytes without `$`; 0Ah supports backspace; 4Ch reports the exit code |
 | INT 20h | terminate | |
 | INT 10h | 00h (modes 0–3, 7), 01h, 02h, 03h, 05h, 06h, 07h, 08h, 09h, 0Ah, 0Eh, 0Fh, 13h, 1003h | graphics modes → explicit stop |
 | INT 16h | 00h, 01h, 02h, 10h, 11h | wait / peek with ZF in the returned flags |

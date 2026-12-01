@@ -66,7 +66,24 @@ export interface ServiceState {
   lineInput: { count: number } | null;
   /** INT 21h/0Ch already flushed the keyboard buffer for the call in progress. */
   flushed: boolean;
+  /** Virtual disk: upper-case name to contents. Replaced, never mutated, so Step Back can keep references. */
+  files: ReadonlyMap<string, Uint8Array>;
+  handles: ReadonlyMap<number, FileHandle>;
 }
+
+export interface FileHandle {
+  name: string;
+  position: number;
+  /** INT 21h/3Dh access mode: 0 read, 1 write, 2 both. */
+  mode: number;
+}
+
+const MAX_FILE_SIZE = 1 << 20;
+// DOS error codes returned in AX with CF set.
+const FILE_NOT_FOUND = 2;
+const TOO_MANY_OPEN = 4;
+const ACCESS_DENIED = 5;
+const INVALID_HANDLE = 6;
 
 export interface ServiceResult {
   stop?: StopEvent;
@@ -82,7 +99,7 @@ export interface Clock {
 
 export class DosEnvironment {
   readonly screen: TextScreen;
-  state: ServiceState = { lineInput: null, flushed: false };
+  state: ServiceState = { lineInput: null, flushed: false, files: new Map(), handles: new Map() };
   /** Set by the last service call; consumed by the machine after each step. */
   pending: ServiceResult | null = null;
   /** Diagnostic log lines (port I/O, notes). */
@@ -98,7 +115,8 @@ export class DosEnvironment {
   /** Clears RAM and builds IVT, BIOS data area, ROM stubs and the video state. */
   initMachine(): void {
     this.mem.clear();
-    this.state = { lineInput: null, flushed: false };
+    // the disk survives a reset or reload, as files on a real drive would
+    this.state = { lineInput: null, flushed: false, files: this.state.files, handles: new Map() };
     this.pending = null;
     const stub = (offset: number, vector: number) => {
       this.mem.load(ROM_BASE + offset, [0xff, 0xff, 0xcd, vector, 0xcf]);
@@ -519,9 +537,110 @@ export class DosEnvironment {
         r[DX] = (d.getSeconds() << 8) | Math.floor(d.getMilliseconds() / 10);
         return;
       }
+      case 0x3c: case 0x3d: case 0x3e: case 0x3f: case 0x40: case 0x41: case 0x42:
+        this.fileService(c, ah);
+        return;
       default:
         this.unsupported(`INT 21h function ${hex2(ah)}h`);
     }
+  }
+
+  /** INT 21h/3Ch-42h on the virtual disk. Folders are not modelled: a path is just part of the name. */
+  private fileService(c: CPU, ah: number): void {
+    const r = c.regs;
+    const al = r[AX] & 0xff;
+    const { files, handles } = this.state;
+    const done = (ax: number) => {
+      r[AX] = ax;
+      this.setReturnFlag(CF, false);
+    };
+    const fail = (code: number) => {
+      r[AX] = code;
+      this.setReturnFlag(CF, true);
+    };
+    const pathName = () => {
+      let name = '';
+      for (let i = 0; i < 128; i++) {
+        const ch = this.mem.read8(physical(c.ds, (r[DX] + i) & 0xffff));
+        if (ch === 0) break;
+        name += String.fromCharCode(ch);
+      }
+      return name.toUpperCase();
+    };
+    const setFile = (name: string, data: Uint8Array) => {
+      this.state = { ...this.state, files: new Map(this.state.files).set(name, data) };
+    };
+    const setHandle = (id: number, handle: FileHandle | null) => {
+      const next = new Map(this.state.handles);
+      if (handle) next.set(id, handle);
+      else next.delete(id);
+      this.state = { ...this.state, handles: next };
+    };
+    const open = (name: string, mode: number) => {
+      let id = 5; // 0-4 are the standard DOS devices
+      while (handles.has(id)) id++;
+      if (id >= 20) return fail(TOO_MANY_OPEN);
+      setHandle(id, { name, position: 0, mode });
+      done(id);
+    };
+
+    if (ah === 0x3c || ah === 0x3d || ah === 0x41) {
+      const name = pathName();
+      if (ah === 0x3c) {
+        if (!name) return fail(ACCESS_DENIED);
+        setFile(name, new Uint8Array(0));
+        return open(name, 2);
+      }
+      if (!files.has(name)) return fail(FILE_NOT_FOUND);
+      if (ah === 0x3d) return open(name, al & 3);
+      const next = new Map(files);
+      next.delete(name);
+      this.state = { ...this.state, files: next };
+      return done(r[AX]);
+    }
+
+    const id = r[BX];
+    // writes to the standard output and error devices go to the screen
+    if (ah === 0x40 && (id === 1 || id === 2)) {
+      for (let i = 0; i < r[CX]; i++) this.screen.teletype(this.mem.read8(physical(c.ds, (r[DX] + i) & 0xffff)));
+      return done(r[CX]);
+    }
+    const handle = handles.get(id);
+    if (!handle) return fail(INVALID_HANDLE);
+    if (ah === 0x3e) {
+      setHandle(id, null);
+      return done(r[AX]);
+    }
+    const data = files.get(handle.name);
+    if (!data) return fail(FILE_NOT_FOUND);
+    if (ah === 0x3f) {
+      if (handle.mode === 1) return fail(ACCESS_DENIED);
+      const chunk = data.subarray(handle.position, handle.position + r[CX]);
+      chunk.forEach((byte, i) => this.mem.write8(physical(c.ds, (r[DX] + i) & 0xffff), byte));
+      setHandle(id, { ...handle, position: handle.position + chunk.length });
+      return done(chunk.length);
+    }
+    if (ah === 0x40) {
+      if (handle.mode === 0) return fail(ACCESS_DENIED);
+      const count = r[CX];
+      const end = handle.position + count;
+      if (end > MAX_FILE_SIZE) return fail(ACCESS_DENIED);
+      // CX=0 cuts the file at the current position
+      const next = new Uint8Array(count === 0 ? end : Math.max(data.length, end));
+      next.set(data.subarray(0, next.length));
+      for (let i = 0; i < count; i++) next[handle.position + i] = this.mem.read8(physical(c.ds, (r[DX] + i) & 0xffff));
+      setFile(handle.name, next);
+      setHandle(id, { ...handle, position: end });
+      return done(count);
+    }
+    // 42h: move the file position; AL selects start, current position or end
+    if (al > 2) return fail(1);
+    const base = al === 0 ? 0 : al === 1 ? handle.position : data.length;
+    const position = base + (((r[CX] << 16) | r[DX]) | 0);
+    if (position < 0 || position > MAX_FILE_SIZE) return fail(ACCESS_DENIED);
+    setHandle(id, { ...handle, position });
+    r[DX] = position >>> 16;
+    done(position & 0xffff);
   }
 
   private echo(ch: number): void {

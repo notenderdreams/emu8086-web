@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { assemble } from '../../src/assembler/assembler';
+import { Machine } from '../../src/debug/machine';
+
+const source = `org 100h
+    mov ah, 3Ch
+    mov cx, 0
+    lea dx, fname
+    int 21h
+    jc fail
+    mov bx, ax
+    mov ah, 40h
+    mov cx, 5
+    lea dx, text
+    int 21h
+    mov ax, 4200h
+    mov cx, 0
+    mov dx, 0
+    int 21h
+    mov ah, 3Fh
+    mov cx, 16
+    lea dx, buffer
+    int 21h
+    mov si, ax
+    mov ah, 3Eh
+    int 21h
+    mov ah, 3Dh
+    mov al, 0
+    lea dx, missing
+    int 21h
+fail:
+    ret
+fname   db 'test.txt', 0
+missing db 'none.txt', 0
+text    db 'Hello'
+buffer  db 16 dup(0)`;
+
+function load() {
+  const result = assemble(source);
+  expect(result.diagnostics).toEqual([]);
+  const m = new Machine();
+  m.load(result, 'test.asm');
+  return m;
+}
+const file = (m: Machine) => m.env.state.files.get('TEST.TXT');
+
+describe('INT 21h file services', () => {
+  it('creates, writes, rewinds, reads back and reports a missing file', () => {
+    const m = load();
+    m.run(1000);
+    expect(String.fromCharCode(...file(m)!)).toBe('Hello');
+    expect(m.cpu.regs[6]).toBe(5); // SI: bytes read
+    expect(m.cpu.regs[0]).toBe(2); // AX: file not found
+    expect(m.env.state.handles.size).toBe(0);
+  });
+
+  it('keeps the disk across reset, and step back undoes a write', () => {
+    const m = load();
+    while (!file(m)?.length) m.step();
+    m.stepBack();
+    expect(file(m)).toHaveLength(0);
+    m.step();
+    m.reset();
+    expect(file(m)).toHaveLength(5);
+  });
+});

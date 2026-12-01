@@ -181,12 +181,12 @@ describe('T005 strict syntax and diagnostics', () => {
   });
 
   it('stops with an explicit message on an unsupported interrupt service (no hang)', () => {
-    const r = assemble('org 100h\nmov ah, 3Dh\nint 21h\nret');
+    const r = assemble('org 100h\nmov ah, 39h\nint 21h\nret');
     const m = new Machine();
     m.load(r, 'x.asm');
     const stop = runToEnd(m, 100);
     expect(stop.reason).toBe('unsupported');
-    expect(stop.message).toMatch(/INT 21h function 3Dh is not supported/);
+    expect(stop.message).toMatch(/INT 21h function 39h is not supported/);
   });
 
   it('never mutates comments or strings', () => {
