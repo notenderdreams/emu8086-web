@@ -71,7 +71,6 @@ export interface Settings {
 }
 
 function viewport() {
-  // The static information footer occupies space outside the application.
   // Default, restored and tiled windows must fit the actual application area.
   const root = typeof document !== 'undefined' ? document.getElementById('root') : null;
   const w = root?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1440);

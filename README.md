@@ -198,10 +198,7 @@ and import them into the new site.
 
 Production builds use relative asset paths, so `dist/` works when served from any folder.
 
-The emulator opens directly at `/`. A static information footer outside React's
-`#root` keeps the project description and links available before and after the
-application mounts, including when JavaScript is disabled. The desktop workspace
-fits the remaining height above this footer and its existing taskbar.
+The emulator opens directly at `/`.
 
 `public/guide/index.html` is an original, script-free getting-started guide for
 this implementation. It ships at `/guide/` alongside the emulator and is listed

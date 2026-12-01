@@ -87,17 +87,10 @@ describe('index.html metadata', () => {
     }
   });
 
-  it('has a permanent description outside the React root and a noscript message', () => {
-    const rootDiv = html.slice(html.indexOf('<div id="root">'), html.indexOf('<footer'));
-    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  it('has a heading and a noscript message', () => {
+    const rootDiv = html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'));
     expect(rootDiv).toMatch(/<h1>emu8086-web/);
     expect(rootDiv).toMatch(/<noscript>[\s\S]*needs JavaScript/);
-    expect(footer).toContain('free online Intel 8086 assembler, emulator and debugger');
-    expect(footer).toContain('Linux, Windows and macOS');
-    expect(footer).toContain('href="./guide/"');
-    expect(footer).toContain('href="https://github.com/sergiulefter/emu8086-web"');
-    // no hidden text tricks
-    expect(footer).not.toMatch(/display:\s*none|visibility:\s*hidden|font-size:\s*0/);
   });
 });
 
