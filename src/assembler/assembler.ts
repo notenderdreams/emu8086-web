@@ -73,6 +73,8 @@ const DATA_DIRECTIVES: Record<string, number> = { DB: 1, DW: 2, DD: 4 };
  * address, so @DATA and @CODE are that segment and the END label chooses where execution starts.
  */
 const SIMPLIFIED_SEGMENT_DIRECTIVES = new Set(['.MODEL', '.STACK', '.DATA', '.CODE']);
+/** #start=name# programs that have a built-in device window. */
+const DEVICES: Record<string, AssembleResult['device']> = { 'traffic_lights.exe': 'traffic-lights', 'led_display.exe': 'led' };
 const IGNORED_DIRECTIVES = new Set(['NAME', 'TITLE', 'PAGE', 'ASSUME', '.8086', '.186', 'SUBTTL', '.LIST', '.NOLIST']);
 const UNSUPPORTED_DIRECTIVES: Record<string, string> = {
   LABEL: 'the LABEL directive is not supported; use "name:" or a DB/DW variable',
@@ -149,7 +151,7 @@ class Assembler {
   private outputTypeLine = 0;
   private sawOrg100 = false;
   private simplified = false;
-  private device?: 'traffic-lights';
+  private device?: AssembleResult['device'];
   /** Names declared with SEGMENT. They all stand for the one load segment, like @DATA. */
   private segmentNames = new Set<string>();
   private openSegments: { name: string; line: number; col: number }[] = [];
@@ -334,8 +336,9 @@ class Assembler {
       this.binf[key] = parseInt(v, 16) & 0xffff;
       return;
     }
-    if (key === 'START' && m[2]?.trim().toLowerCase() === 'traffic_lights.exe') {
-      this.device = 'traffic-lights';
+    const device = key === 'START' ? DEVICES[m[2]?.trim().toLowerCase() ?? ''] : undefined;
+    if (device) {
+      this.device = device;
       return;
     }
     if (key === 'FASM' || key === 'MASM' || key === 'START') {

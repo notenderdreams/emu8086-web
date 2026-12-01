@@ -29,6 +29,7 @@ interface HistoryEntry {
   waiting: boolean;
   lastLine: number | null;
   trafficLights: number;
+  ledDisplay: number;
 }
 
 /** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
@@ -111,6 +112,8 @@ export class Machine {
 
   /** Output word of the traffic lights device (port 4): three lamps for each of four signals. */
   trafficLights = 0;
+  /** Signed number on the LED display device (port 199). */
+  ledDisplay = 0;
 
   constructor() {
     this.cpu.allow186 = true;
@@ -125,6 +128,7 @@ export class Machine {
         return 0;
       },
       output: (port, value, word) => {
+        if (port === 199) { this.ledDisplay = word ? (value << 16) >> 16 : value; return; }
         if (port === 4) { this.trafficLights = word ? value : (this.trafficLights & 0xff00) | value; return; }
         if (port === 5 && !word) { this.trafficLights = (this.trafficLights & 0xff) | (value << 8); return; }
         this.addLog(`OUT port ${port.toString(16).toUpperCase()}h, ${value.toString(16).toUpperCase()}h (${word ? 'word' : 'byte'}): no device attached, ignored`);
@@ -166,6 +170,7 @@ export class Machine {
     this.stopEvent = null;
     this.waiting = false;
     this.trafficLights = 0;
+    this.ledDisplay = 0;
     this.history = new HistoryRing(this.history.capacity);
     this.log.length = 0;
     const p = this.program;
@@ -220,6 +225,7 @@ export class Machine {
       waiting: this.waiting,
       lastLine: this.lastLine,
       trafficLights: this.trafficLights,
+      ledDisplay: this.ledDisplay,
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -302,6 +308,7 @@ export class Machine {
     this.waiting = e.waiting;
     this.lastLine = e.lastLine;
     this.trafficLights = e.trafficLights;
+    this.ledDisplay = e.ledDisplay;
     this.revision++;
     return true;
   }

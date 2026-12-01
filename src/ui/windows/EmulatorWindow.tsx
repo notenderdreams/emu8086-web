@@ -125,10 +125,12 @@ function emulatorMenus(): MenuDef[] {
     },
     {
       label: 'virtual devices',
-      // the device programs EMU8086 4.08 lists; only the traffic lights are implemented
+      // the device programs EMU8086 4.08 lists; traffic lights and LED display are implemented
       items: ['LED_Display.exe', 'Printer.exe', 'Robot.exe', 'Simple.exe', 'Stepper_motor.exe', 'Thermometer.exe', 'Traffic_Lights.exe', 'VGA_STATE.exe']
         .map((label): MenuEntry => label === 'Traffic_Lights.exe'
           ? { label, action: () => store.open('lights') }
+          : label === 'LED_Display.exe'
+          ? { label, action: () => store.open('led') }
           : { label, disabled: true, title: 'this virtual device is not available in the browser version' }),
     },
     {

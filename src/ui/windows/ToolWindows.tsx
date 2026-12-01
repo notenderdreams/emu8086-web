@@ -330,6 +330,17 @@ export function TrafficLightsWindow() {
   );
 }
 
+export function LedDisplayWindow() {
+  const s = useStore();
+  return (
+    <Window id="led" title="LED display" icon={<Icons.appTool />} tool resizable={false}>
+      <div className="dlg" data-testid="led" style={{ font: 'bold 32px monospace', textAlign: 'right', background: '#000', color: '#f33' }}>
+        {s.session.machine.ledDisplay}
+      </div>
+    </Window>
+  );
+}
+
 export function LexFlagsWindow() {
   const s = useStore();
   const f = s.session.machine.cpu.flags;

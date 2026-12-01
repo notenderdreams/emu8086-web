@@ -11,7 +11,7 @@ import { hex4 } from '../debug/machine';
 import { physical } from '../cpu/memory';
 
 export type WinId =
-  | 'editor' | 'emulator' | 'screen' | 'source' | 'viewer' | 'flags' | 'stack' | 'vars' | 'debug' | 'lights'
+  | 'editor' | 'emulator' | 'screen' | 'source' | 'viewer' | 'flags' | 'stack' | 'vars' | 'debug' | 'lights' | 'led'
   | 'memory' | 'calculator' | 'convertor' | 'ascii' | 'options' | 'about' | 'status'
   | 'message' | 'symbols' | 'listing' | 'template' | 'lexflags' | 'goto' | 'find' | 'confirm';
 
@@ -101,6 +101,7 @@ function defaultLayout(): Record<WinId, Omit<Win, 'id' | 'z' | 'open' | 'minimiz
     source: { x: Math.max(10, Math.min(vw - 310, 740)), y: 56, w: 300, h: Math.max(150, Math.min(250, emuY + 30)) },
     viewer: { x: Math.max(10, vw - 268), y: 12, w: 256, h: 380 },
     lights: { x: Math.max(10, vw - 330), y: 60, w: 300, h: 190 },
+    led: { x: Math.max(10, vw - 330), y: 260, w: 240, h: 110 },
     flags: { x: Math.max(10, vw - 500), y: 90, w: 220, h: 240 },
     stack: { x: Math.max(10, vw - 740), y: 110, w: 210, h: 320 },
     vars: { x: Math.max(10, vw - 690), y: 450, w: 400, h: 240 },
@@ -130,6 +131,7 @@ export const WINDOW_TITLES: Record<WinId, string> = {
   source: 'original source code',
   viewer: 'extended value viewer',
   flags: 'flags',
+  led: 'LED display',
   lights: 'traffic lights',
   stack: 'stack',
   vars: 'variables',
@@ -154,7 +156,7 @@ export const WINDOW_TITLES: Record<WinId, string> = {
 /** Windows reachable from the task bar (dialogs are not listed). */
 export const TASK_WINDOWS: WinId[] = [
   'editor', 'emulator', 'screen', 'source', 'viewer', 'flags', 'stack', 'vars', 'debug', 'memory',
-  'calculator', 'convertor', 'ascii', 'symbols', 'listing', 'lexflags', 'lights',
+  'calculator', 'convertor', 'ascii', 'symbols', 'listing', 'lexflags', 'lights', 'led',
 ];
 
 /** Windows that are not resizable (as in EMU8086); a saved size from an older layout is ignored. */
@@ -447,6 +449,7 @@ export class AppStore {
     this.wins.emulator.open = true;
     this.wins.source.open = true;
     if (result.device === 'traffic-lights') this.wins.lights.open = true;
+    if (result.device === 'led') this.wins.led.open = true;
     this.wins.source.minimized = false;
     this.focus('source');
     this.open('emulator');

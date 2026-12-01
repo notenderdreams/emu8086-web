@@ -96,4 +96,6 @@ Programs can install their own handlers with INT 21h/25h or by writing the IVT; 
 ## Port I/O
 Traffic lights on port 4 (word, or bytes on ports 4 and 5): bits 3n/3n+1/3n+2 are red/yellow/green of signal n+1; opened from the virtual devices menu or `#start=Traffic_Lights.exe#`. The window shows four signals in a row, not an intersection.
 
+LED display on port 199: a word is shown as a signed number (a byte write as unsigned); virtual devices menu or `#start=LED_Display.exe#`.
+
 On other ports `IN` returns 0 and `OUT` is ignored; both are logged in the debug window ("no device attached").

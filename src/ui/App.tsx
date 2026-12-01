@@ -7,7 +7,7 @@ import { EditorWindow } from './windows/EditorWindow';
 import { EmulatorWindow } from './windows/EmulatorWindow';
 import { ScreenWindow } from './windows/ScreenWindow';
 import {
-  FlagsWindow, LexFlagsWindow, TrafficLightsWindow, ListingWindow, MemoryWindow, SourceWindow, StackWindow, SymbolsWindow, ValueViewer, VarsWindow,
+  FlagsWindow, LexFlagsWindow, TrafficLightsWindow, LedDisplayWindow, ListingWindow, MemoryWindow, SourceWindow, StackWindow, SymbolsWindow, ValueViewer, VarsWindow,
 } from './windows/ToolWindows';
 import { AboutDialog, ConfirmDialog, GotoDialog, MessageDialog, OptionsDialog, StatusDialog, TemplateDialog } from './windows/Dialogs';
 import { AsciiWindow, CalculatorWindow, ConvertorWindow, DebugLogWindow } from './windows/Utilities';
@@ -82,6 +82,7 @@ export function App() {
         <ValueViewer />
         <FlagsWindow />
         <TrafficLightsWindow />
+        <LedDisplayWindow />
         <LexFlagsWindow />
         <StackWindow />
         <VarsWindow />
