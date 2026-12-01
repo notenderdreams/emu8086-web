@@ -29,6 +29,9 @@ export function Window({
   const drag = useRef<{ sx: number; sy: number; x: number; y: number; w: number; h: number; edge?: Edge } | null>(null);
   if (!w.open) return null;
   const active = s.active === id;
+  // The editor is the application's main screen: it fills the desktop and every other window stays above it.
+  const docked = id === 'editor';
+  const full = docked || w.maximized;
 
   const desktopSize = () => {
     const d = document.querySelector('.desktop') as HTMLElement | null;
@@ -39,7 +42,7 @@ export function Window({
     if (e.button !== 0) return;
     if (!edge && (e.target as HTMLElement).closest('.tbtn')) return;
     s.focus(id);
-    if (w.maximized) return;
+    if (full) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, w: w.w, h: w.h, edge };
@@ -81,13 +84,13 @@ export function Window({
   };
 
   const close = () => (onClose ? onClose() : s.close(id));
-  const style = w.maximized
-    ? { left: 0, top: 0, width: '100%', height: '100%', zIndex: w.z }
+  const style = full
+    ? { left: 0, top: 0, width: '100%', height: '100%', zIndex: docked ? 0 : w.z }
     : { left: w.x, top: w.y, width: w.w, height: w.h, zIndex: w.z };
 
   return (
     <section
-      className={`win ${active ? 'active' : ''} ${w.maximized ? 'maximized' : ''} ${className ?? ''}`}
+      className={`win ${active ? 'active' : ''} ${full ? 'maximized' : ''} ${className ?? ''}`}
       style={{ ...style, display: w.minimized ? 'none' : undefined }}
       onPointerDownCapture={() => s.focus(id)}
       role="dialog"
@@ -100,7 +103,7 @@ export function Window({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onDoubleClick={(e) => {
-          if (maximizable && resizable && !(e.target as HTMLElement).closest('.tbtn')) s.toggleMaximize(id);
+          if (!docked && maximizable && resizable && !(e.target as HTMLElement).closest('.tbtn')) s.toggleMaximize(id);
         }}
       >
         <span className="ticon">{icon}</span>
@@ -111,7 +114,7 @@ export function Window({
             <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" /></svg>
           </button>
         )}
-        {!tool && maximizable && (
+        {!tool && !docked && maximizable && (
           <button className="tbtn" title={w.maximized ? 'Restore Down' : 'Maximize'} aria-label={w.maximized ? 'Restore' : 'Maximize'} disabled={!resizable} onClick={() => s.toggleMaximize(id)}>
             {w.maximized ? (
               <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 0.5h7v7M0.5 2.5h7v7h-7z" fill="none" stroke="currentColor" /></svg>
@@ -125,7 +128,7 @@ export function Window({
         </button>
       </div>
       <div className="win-body">{children}</div>
-      {resizable && !w.maximized &&
+      {resizable && !full &&
         EDGES.map((edge) => (
           <div
             key={edge}

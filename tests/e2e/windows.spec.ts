@@ -31,11 +31,11 @@ test('T007: editor, emulator, screen, source and value viewer coexist and behave
   expect(Math.round(after.x - before.x)).toBe(60);
   expect(Math.round(after.y - before.y)).toBe(40);
 
-  // focus brings a window to the front
+  // the editor is the main screen: focusing it never raises it above other windows
   await page.locator('[data-win=editor] .titlebar .ttext').click();
   const zEditor = await page.locator('[data-win=editor]').evaluate((e) => Number(getComputedStyle(e).zIndex));
   const zEmu = await emu.evaluate((e) => Number(getComputedStyle(e).zIndex));
-  expect(zEditor).toBeGreaterThan(zEmu);
+  expect(zEditor).toBeLessThan(zEmu);
   await expect(page.locator('[data-win=editor]')).toHaveClass(/active/);
 
   // resize the screen window from its bottom-right corner
