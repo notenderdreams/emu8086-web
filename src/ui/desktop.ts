@@ -50,7 +50,12 @@ export async function saveBytes(name: string, data: BlobPart): Promise<void> {
  * flat file name: no separators, no "." or "..", nothing Windows rejects.
  */
 export const hostName = (dosName: string) =>
-  encodeURIComponent(dosName).replace(/\*/g, '%2A').replace(/^\./, '%2E');
+  encodeURIComponent(dosName)
+    .replace(/\*/g, '%2A')
+    .replace(/^\./, '%2E')
+    // Windows drops a trailing dot and reserves the device names, with or without an extension
+    .replace(/\.$/, '%2E')
+    .replace(/^(?=(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$))./i, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 function dosName(host: string): string {
   try {

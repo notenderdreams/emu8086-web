@@ -21,7 +21,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }));
 
 import { discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
-import { initDesktop } from '../../src/ui/desktop';
+import { hostName, initDesktop } from '../../src/ui/desktop';
 import { store } from '../../src/ui/store';
 
 let text = '';
@@ -95,5 +95,17 @@ describe('loading a source without a file handle', () => {
     await saveFile();
     vi.unstubAllGlobals();
     expect(previous.createWritable).not.toHaveBeenCalled();
+  });
+});
+
+describe('virtual disk host names', () => {
+  it.each(['CON', 'NUL.TXT', 'COM1', 'LPT9.A', 'A.', '..'])('escapes %s, which Windows rejects or alters', (name) => {
+    const host = hostName(name);
+    expect(host).not.toMatch(/^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)|\.$|^\./i);
+    expect(decodeURIComponent(host)).toBe(name);
+  });
+
+  it('leaves ordinary names alone', () => {
+    expect(['CONFIG.SYS', 'TEST.TXT'].map(hostName)).toEqual(['CONFIG.SYS', 'TEST.TXT']);
   });
 });
