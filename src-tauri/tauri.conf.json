@@ -6,8 +6,8 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "bun run dev --port 5173 --strictPort",
-    "beforeBuildCommand": "bun run build && bun -e \"for (const f of ['dist/og.png', 'dist/og-image.png']) require('fs').rmSync(f)\""
+    "beforeDevCommand": "bun run vite:dev",
+    "beforeBuildCommand": "bun run vite:build && bun -e \"for (const f of ['dist/og.png', 'dist/og-image.png']) require('fs').rmSync(f)\""
   },
   "app": {
     "windows": [

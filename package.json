@@ -6,20 +6,16 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit -p . && vite build",
-    "preview": "vite preview",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri",
+    "vite:dev": "vite --port 5173 --strictPort",
+    "vite:build": "tsc --noEmit -p . && vite build",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:conformance": "node scripts/fetch-conformance.mjs && CONFORMANCE=1 vitest run tests/conformance",
-    "check:seo": "node scripts/check-seo.mjs",
-    "build:cloudflare": "bun run test && bun run build && bun run check:seo",
-    "preview:cloudflare": "bun run build && wrangler dev",
-    "deploy:check": "bun run build:cloudflare && wrangler deploy --dry-run",
-    "tauri": "tauri",
-    "deploy": "bun run build:cloudflare && wrangler deploy"
+    "test:conformance": "node scripts/fetch-conformance.mjs && CONFORMANCE=1 vitest run tests/conformance"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

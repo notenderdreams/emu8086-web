@@ -148,23 +148,12 @@ See [docs/KNOWN_UI_DIFFERENCES.md](docs/KNOWN_UI_DIFFERENCES.md).
 
 ## Run it locally
 
-Requirements: **Node.js 22.12 or newer** and [Bun](https://bun.sh). Node 22 LTS was used for testing.
+Requirements: **Node.js 22.12 or newer**, [Bun](https://bun.sh) and Rust.
 
 ```bash
 bun install
-bun run dev
-```
-
-Open **http://localhost:5173** in Firefox or Chrome. The local version needs no network access after
-`bun install`.
-
-To serve the optimised build instead:
-
-```bash
-bun run build
-bun run preview        # http://localhost:4173
-bun run tauri dev      # desktop app (needs Rust)
-bun run tauri build    # native installer in src-tauri/target/release/bundle/
+bun run dev      # desktop app with live reload
+bun run build    # native installer in src-tauri/target/release/bundle/
 ```
 
 ## Deployment
@@ -172,51 +161,12 @@ bun run tauri build    # native installer in src-tauri/target/release/bundle/
 Public deployment of a newly licensed version requires prior written permission from Sergiu Lefter.
 Private self-hosting is free, including on an internet-connected server restricted to your class or team.
 
-The official app is hosted on Cloudflare Workers at **https://emu8086.sergiulefter.com/**.
-`wrangler.jsonc` serves `dist/` and attaches the custom domain with managed DNS and HTTPS.
-
-```bash
-bunx wrangler login
-bun run deploy:check    # tests, type check, build, SEO validation and deployment dry run
-bun run deploy          # the same checks, then publish to Cloudflare
-```
-
-For automatic deployments, connect `sergiulefter/emu8086-web` under the `emu8086` Worker's
-**Settings → Builds** in Cloudflare:
-
-- Production branch: `main`
-- Root directory: `/`
-- Build command: `bun run build:cloudflare`
-- Deploy command: `bunx wrangler deploy`
-- Node.js version: read automatically from `.node-version` (also used by GitHub CI)
-
-Once connected, direct pushes and PR merges into `main` deploy automatically. The build command runs
-tests, type checking, production bundling and SEO validation before publishing; a failed build leaves
-the previous deployment live. GitHub's `.github/workflows/ci.yml` also checks pushes and pull requests,
-without publishing to GitHub Pages.
-
-The hostname change creates a new browser storage origin. Programs saved only in local storage on the
-old GitHub Pages site do not transfer automatically; export them from the old site before it is retired
-and import them into the new site.
-
-Production builds use relative asset paths, so `dist/` works when served from any folder.
-
-The emulator opens directly at `/`.
-
-`public/guide/index.html` is an original, script-free getting-started guide for
-this implementation. It ships at `/guide/` alongside the emulator and is listed
-in `public/sitemap.xml`. Its text, code examples and CSS can be edited directly;
-it is separate from the EMU8086 reference material in `documentation/`.
-The development and preview servers resolve both static directory indexes the
-same way as Cloudflare hosting.
-
 ## Tests
 
 ```bash
 bun run test                 # unit + integration tests (Vitest): assembler, CPU, DOS, acceptance T001–T010, SEO files
 bunx playwright install chromium firefox   # once, downloads browsers for the UI tests
 bun run test:e2e         # browser tests in Chromium and Firefox (starts its own dev server)
-bun run check:seo        # checks the production build in dist/ (run after bun run build)
 bun run test:conformance # optional: downloads ~730 MB of hardware-captured 8088 tests and runs them all
 bun run typecheck
 ```
