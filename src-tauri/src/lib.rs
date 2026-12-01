@@ -5,6 +5,17 @@ compile_error!("the `mcp` feature must not be built in release");
 
 pub fn run() {
     tauri::Builder::default()
+        // must stay first: a second launch just brings the running window forward
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            use tauri::Manager;
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        // restores the window's size and position from the last run
+        .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         // remembers which files the user picked, so they stay writable after a restart
