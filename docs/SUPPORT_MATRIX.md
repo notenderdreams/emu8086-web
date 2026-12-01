@@ -50,7 +50,7 @@ when the immediate fits in -128..255 or there is no immediate (`MOV [BX], 5`, `I
 | `#make_com#`, `#make_bin#`, `#make_boot#`, `#LOAD_SEGMENT=…#`, `#LOAD_OFFSET=…#`, `#CS=…#` … `#SP=…#`, `#AX=…#`, `#AL=…#` … | supported |
 | `#MEM=address,bytes-address,bytes#` | supported for BIN/boot: physical or segment:offset addresses, hexadecimal byte strings; reapplied on reset/reload |
 | `#make_exe#`, `LABEL`, `EXTRN/PUBLIC`, `DQ`, `DT` | explicit "not supported" diagnostic |
-| `.MODEL`, `.STACK`, `.DATA`, `.CODE`, `@DATA`, `@CODE` | supported as a single 64 KB segment loaded like a COM program; `.STACK` size ignored; no EXE file or relocation |
+| `.MODEL`, `.STACK`, `.DATA`, `.CODE`, `@DATA`, `@CODE` | supported as a single 64 KB segment loaded like a COM program; `.STACK` size ignored; no EXE file or relocation; segment directives are an error with `#make_bin#`/`#make_boot#` |
 | `.STARTUP`, `.EXIT [code]` | supported |
 | `name SEGMENT` / `ENDS`, `ASSUME` | all segments share one 64 KB segment; a segment name has the value of `@DATA`; `ASSUME` ignored |
 | `#fasm#`, `#masm#`, `#start=…#` | warning, ignored |

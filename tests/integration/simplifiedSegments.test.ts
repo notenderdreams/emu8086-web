@@ -84,3 +84,11 @@ END START`);
     expect(assemble('a SEGMENT\nret').diagnostics[0].message).toMatch(/no ENDS/);
   });
 });
+
+describe('segment directives in BIN programs', () => {
+  it.each(['#make_bin#', '#make_boot#'])('are an error with %s, where @DATA would be wrong', (directive) => {
+    const result = assemble(`${directive}\n.MODEL SMALL\n.CODE\nMOV AX, @DATA\nHLT`);
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics[0].message).toContain('not supported for BIN/boot');
+  });
+});

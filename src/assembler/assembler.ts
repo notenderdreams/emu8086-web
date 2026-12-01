@@ -686,6 +686,10 @@ class Assembler {
 
     // Output type
     let outputType: OutputType = this.outputType ?? (this.sawOrg100 || this.simplified ? 'com' : 'bin');
+    // @DATA and the segment names resolve to the COM load segment, which is wrong for any other image
+    if (this.simplified && outputType !== 'com') {
+      this.diags.push({ severity: 'error', message: 'segment directives (.MODEL/.CODE/SEGMENT/.STARTUP/.EXIT) are not supported for BIN/boot programs', line: this.outputTypeLine || 1, col: 1, length: 1 });
+    }
     if (outputType === 'com' && this.memoryDirective) {
       this.diags.push({ severity: 'error', message: '#MEM is supported only for BIN/boot programs; use #make_bin#', ...this.memoryDirective });
     }
