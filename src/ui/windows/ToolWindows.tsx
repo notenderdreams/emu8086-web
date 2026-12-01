@@ -299,6 +299,37 @@ export function FlagsWindow() {
   );
 }
 
+/** Port 4: bits 3n, 3n+1 and 3n+2 are the red, yellow and green lamps of signal n+1. */
+export function TrafficLightsWindow() {
+  const s = useStore();
+  const value = s.session.machine.trafficLights;
+  return (
+    <Window id="lights" title="traffic lights" icon={<Icons.appTool />} tool resizable={false}>
+      <div className="dlg" data-testid="lights">
+        <div style={{ display: 'flex', justifyContent: 'space-around' }}>
+          {[0, 1, 2, 3].map((signal) => (
+            <div key={signal} style={{ textAlign: 'center' }}>
+              {['red', 'yellow', 'green'].map((color, lamp) => {
+                const on = (value >> (signal * 3 + lamp)) & 1;
+                return (
+                  <div
+                    key={color}
+                    role="img"
+                    aria-label={`signal ${signal + 1} ${color} ${on ? 'on' : 'off'}`}
+                    style={{ width: 22, height: 22, margin: 3, borderRadius: '50%', border: '1px solid #000', background: on ? color : '#555' }}
+                  />
+                );
+              })}
+              {signal + 1}
+            </div>
+          ))}
+        </div>
+        <div style={{ textAlign: 'center' }}>port 4 = {value.toString(2).padStart(16, '0')}b</div>
+      </div>
+    </Window>
+  );
+}
+
 export function LexFlagsWindow() {
   const s = useStore();
   const f = s.session.machine.cpu.flags;

@@ -60,4 +60,6 @@ export interface AssembleResult {
   binf: Record<string, number>;
   /** #MEM entries in source order; separate from the executable image. */
   memoryPresets: MemoryPreset[];
+  /** Virtual device requested with #start=...#. */
+  device?: 'traffic-lights';
 }

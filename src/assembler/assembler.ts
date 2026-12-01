@@ -149,6 +149,7 @@ class Assembler {
   private outputTypeLine = 0;
   private sawOrg100 = false;
   private simplified = false;
+  private device?: 'traffic-lights';
   /** Names declared with SEGMENT. They all stand for the one load segment, like @DATA. */
   private segmentNames = new Set<string>();
   private openSegments: { name: string; line: number; col: number }[] = [];
@@ -331,6 +332,10 @@ class Assembler {
       const v = m[2].trim().replace(/h$/i, '');
       if (!/^[0-9a-f]+$/i.test(v)) throw new AsmError(`#${key}=...#: hexadecimal value expected`, line, col, trimmed.length);
       this.binf[key] = parseInt(v, 16) & 0xffff;
+      return;
+    }
+    if (key === 'START' && m[2]?.trim().toLowerCase() === 'traffic_lights.exe') {
+      this.device = 'traffic-lights';
       return;
     }
     if (key === 'FASM' || key === 'MASM' || key === 'START') {
@@ -738,6 +743,7 @@ class Assembler {
       notes: this.notes,
       binf: this.binf,
       memoryPresets: this.memoryPresets,
+      device: this.device,
     } as AssembleResult;
   }
 

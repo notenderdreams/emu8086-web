@@ -94,4 +94,6 @@ Raw `.bin` files do not carry presets; importing/exporting external `.binf` side
 Programs can install their own handlers with INT 21h/25h or by writing the IVT; the CPU then vectors to them.
 
 ## Port I/O
-`IN` returns FFh/FFFFh and `OUT` is ignored. Both are logged in the debug window ("no device attached").
+Traffic lights on port 4 (word, or bytes on ports 4 and 5): bits 3n/3n+1/3n+2 are red/yellow/green of signal n+1; opened from the virtual devices menu or `#start=Traffic_Lights.exe#`. The window shows four signals in a row, not an intersection.
+
+On other ports `IN` returns 0 and `OUT` is ignored; both are logged in the debug window ("no device attached").

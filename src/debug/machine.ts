@@ -28,6 +28,7 @@ interface HistoryEntry {
   stop: StopEvent | null;
   waiting: boolean;
   lastLine: number | null;
+  trafficLights: number;
 }
 
 /** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
@@ -108,17 +109,24 @@ export class Machine {
   /** Port I/O and service log (debug window). */
   readonly log: string[] = [];
 
+  /** Output word of the traffic lights device (port 4): three lamps for each of four signals. */
+  trafficLights = 0;
+
   constructor() {
     this.cpu.allow186 = true;
     this.cpu.emu8086 = true; // prefix stepping, REP one iteration per step, EMU8086 undefined flags
     this.env.log = (line) => this.addLog(line);
     this.cpu.ports = {
       input: (port, word) => {
+        if (port === 4) return word ? this.trafficLights : this.trafficLights & 0xff;
+        if (port === 5 && !word) return this.trafficLights >> 8;
         // EMU8086 4.08 reads 0 from ports without a virtual device (checked for 60h, 61h, 70h, 0 and 3F8h)
         this.addLog(`IN ${word ? 'AX' : 'AL'}, port ${port.toString(16).toUpperCase()}h: no device attached, read 0`);
         return 0;
       },
       output: (port, value, word) => {
+        if (port === 4) { this.trafficLights = word ? value : (this.trafficLights & 0xff00) | value; return; }
+        if (port === 5 && !word) { this.trafficLights = (this.trafficLights & 0xff) | (value << 8); return; }
         this.addLog(`OUT port ${port.toString(16).toUpperCase()}h, ${value.toString(16).toUpperCase()}h (${word ? 'word' : 'byte'}): no device attached, ignored`);
       },
     };
@@ -157,6 +165,7 @@ export class Machine {
     this.env.initMachine();
     this.stopEvent = null;
     this.waiting = false;
+    this.trafficLights = 0;
     this.history = new HistoryRing(this.history.capacity);
     this.log.length = 0;
     const p = this.program;
@@ -210,6 +219,7 @@ export class Machine {
       stop: this.stopEvent,
       waiting: this.waiting,
       lastLine: this.lastLine,
+      trafficLights: this.trafficLights,
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -291,6 +301,7 @@ export class Machine {
     this.stopEvent = e.stop;
     this.waiting = e.waiting;
     this.lastLine = e.lastLine;
+    this.trafficLights = e.trafficLights;
     this.revision++;
     return true;
   }
