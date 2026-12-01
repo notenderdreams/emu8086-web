@@ -26,29 +26,6 @@
 
 Install the Playwright browsers once with `bunx playwright install chromium firefox`.
 
-## Releases and auto-update
-
-Installed apps read `latest.json` from the newest published GitHub release of the repository named in
-`plugins.updater.endpoints` (`src-tauri/tauri.conf.json`). They check at start-up and from help → check for an
-update, and only accept files signed with your key. Publishing builds needs the permission in LICENSE section 5(b).
-
-Once:
-
-1. `bunx tauri signer generate -w ~/.tauri/emu8086.key` and choose a password. Back both up: without them,
-   installed apps can never be updated again.
-2. Put the contents of `~/.tauri/emu8086.key.pub` into `plugins.updater.pubkey` and commit it.
-3. `gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/emu8086.key`
-4. `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (asks for the value).
-
-Each release:
-
-1. Raise `version` in `package.json` and commit.
-2. `git tag v<version> && git push origin v<version>`. The workflow builds a draft release.
-3. Publish the draft on GitHub. Drafts and pre-releases are not offered to installed apps.
-
-Copies installed before the updater was added must be reinstalled by hand once. `bun run build` makes no update
-files and needs no key.
-
 ## Automation bridge
 
 `bun run dev` enables the `mcp` Cargo feature and reads `src-tauri/tauri.mcp.conf.json` and
@@ -81,8 +58,8 @@ builds refuse to compile with it. Without those two files, use `bun run tauri de
 
 ## Release
 
-Pushing a tag `vX.Y.Z` that matches `package.json` runs `.github/workflows/release.yml`, which builds macOS,
-Linux and Windows installers into a **draft** release. Publishing it distributes the software: read section 5 of
+There is no release pipeline and the app does not update itself. `bun run build` makes an installer for the
+system it runs on. Giving a build to anyone else distributes the software: read section 5 of
 [LICENSE](../LICENSE) first. The macOS build is only ad-hoc signed.
 
 The desktop binary also contains Rust crates whose notices are **not** yet collected into `LICENSES.txt` (see

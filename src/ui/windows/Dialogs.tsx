@@ -255,7 +255,7 @@ export function AboutDialog() {
         <div className="msg-body" style={{ flexDirection: 'column', gap: 6, overflowY: 'auto' }}>
           <b style={{ fontSize: 14 }} data-testid="about-version">emu8086 {APP_VERSION}</b>
           <span>Independent {isTauri() ? '' : 'browser '}assembler and emulator modelled on EMU8086 4.08.</span>
-          <span>{isTauri() ? 'Runs on this computer without an account; goes online only to check for updates.' : 'Runs in this tab without a server, account or network access.'}</span>
+          <span>Runs {isTauri() ? 'on this computer' : 'in this tab'} without a server, account or network access.</span>
           <span>
             Source code, issues and releases:{' '}
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" data-testid="about-github">

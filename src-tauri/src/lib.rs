@@ -16,9 +16,6 @@ pub fn run() {
         }))
         // restores the window's size and position from the last run
         .plugin(tauri_plugin_window_state::Builder::new().build())
-        // updates from GitHub releases, verified against the public key in tauri.conf.json
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         // remembers which files the user picked, so they stay writable after a restart

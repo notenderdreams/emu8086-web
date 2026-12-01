@@ -22,12 +22,6 @@
       "csp": null
     }
   },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE4QjA2NEM5MzcxQzZDN0QKUldSOWJCdzN5V1N3cUIyZFhkUEpLQjFLSTEwOTc1STdFRUs0dWRGQmkraU5xbXpXL082QjZsbDUK",
-      "endpoints": ["https://github.com/notenderdreams/emu8086-web/releases/latest/download/latest.json"]
-    }
-  },
   "bundle": {
     "active": true,
     "targets": "all",
