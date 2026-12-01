@@ -610,6 +610,8 @@ export class DosEnvironment {
       for (let i = 0; i < r[CX]; i++) this.screen.teletype(this.mem.read8(physical(c.ds, (r[DX] + i) & 0xffff)));
       return done(r[CX]);
     }
+    // keyboard, auxiliary and printer handles are not modelled: stop rather than report a made-up DOS error
+    if (id < FIRST_HANDLE) return this.unsupported(`INT 21h function ${hex2(ah)}h on standard handle ${id}`);
     const handle = handles.get(id);
     if (!handle) return fail(INVALID_HANDLE);
     if (ah === 0x3e) {

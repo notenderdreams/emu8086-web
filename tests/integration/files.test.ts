@@ -92,3 +92,20 @@ fname db 'keep.txt', 0`);
     expect(m.env.state.files.get('KEEP.TXT')).toHaveLength(3);
   });
 });
+
+describe('INT 21h file calls on standard handles', () => {
+  it('stops instead of reporting a made-up error when reading standard input', () => {
+    const result = assemble(`org 100h
+    mov ah, 3Fh
+    mov bx, 0
+    mov cx, 1
+    mov dx, 200h
+    int 21h
+    ret`);
+    const m = new Machine();
+    m.load(result, 'test.asm');
+    const { stop } = m.run(1000);
+    expect(stop?.reason).toBe('unsupported');
+    expect(stop?.message).toContain('standard handle 0');
+  });
+});
