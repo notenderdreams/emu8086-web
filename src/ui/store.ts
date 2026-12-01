@@ -161,6 +161,10 @@ export const WINDOW_TITLES: Record<WinId, string> = {
   confirm: 'message',
 };
 
+const DEVICE_WINDOWS: Record<NonNullable<AssembleResult['device']>, WinId> = {
+  'traffic-lights': 'lights', led: 'led', printer: 'printer', thermometer: 'thermo', simple: 'simple',
+};
+
 /** Windows reachable from the task bar (dialogs are not listed). */
 export const TASK_WINDOWS: WinId[] = [
   'editor', 'emulator', 'screen', 'source', 'viewer', 'flags', 'stack', 'vars', 'debug', 'memory',
@@ -456,14 +460,11 @@ export class AppStore {
     this.lastVideoVersion = -1;
     this.wins.emulator.open = true;
     this.wins.source.open = true;
-    if (result.device === 'traffic-lights') this.wins.lights.open = true;
-    if (result.device === 'led') this.wins.led.open = true;
-    if (result.device === 'printer') this.wins.printer.open = true;
-    if (result.device === 'thermometer') this.wins.thermo.open = true;
-    if (result.device === 'simple') this.wins.simple.open = true;
     this.wins.source.minimized = false;
     this.focus('source');
     this.open('emulator');
+    // opened last so the device is not hidden behind the editor or the emulator
+    if (result.device) this.open(DEVICE_WINDOWS[result.device]);
     if (this.wins.message.open) this.close('message');
     return true;
   }
