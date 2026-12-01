@@ -98,4 +98,6 @@ Traffic lights on port 4 (word, or bytes on ports 4 and 5): bits 3n/3n+1/3n+2 ar
 
 LED display on port 199: a word is shown as a signed number (a byte write as unsigned); virtual devices menu or `#start=LED_Display.exe#`.
 
+Printer on port 130: prints the byte written (BS erases, LF new line, BEL and CR ignored); reading returns 0 (ready).
+
 On other ports `IN` returns 0 and `OUT` is ignored; both are logged in the debug window ("no device attached").

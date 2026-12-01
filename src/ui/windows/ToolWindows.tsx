@@ -341,6 +341,17 @@ export function LedDisplayWindow() {
   );
 }
 
+export function PrinterWindow() {
+  const s = useStore();
+  return (
+    <Window id="printer" title="printer" icon={<Icons.appTool />} tool resizable={false}>
+      <pre className="dlg" data-testid="printer" style={{ margin: 0, minHeight: 120, maxHeight: 160, overflow: 'auto', background: '#fff' }}>
+        {s.session.machine.printout}
+      </pre>
+    </Window>
+  );
+}
+
 export function LexFlagsWindow() {
   const s = useStore();
   const f = s.session.machine.cpu.flags;

@@ -97,7 +97,7 @@ test('emulator help and virtual devices menus match EMU8086 4.08', async ({ page
   await page.getByRole('button', { name: 'emulate', exact: true }).click();
   const emu = page.locator('[data-win=emulator]');
   await emu.getByRole('menuitem', { name: 'virtual devices' }).click();
-  for (const d of ['Printer.exe', 'Robot.exe', 'Simple.exe', 'Stepper_motor.exe', 'Thermometer.exe', 'VGA_STATE.exe']) {
+  for (const d of ['Robot.exe', 'Simple.exe', 'Stepper_motor.exe', 'Thermometer.exe', 'VGA_STATE.exe']) {
     await expect(page.getByRole('menuitem', { name: d })).toHaveAttribute('aria-disabled', 'true');
   }
   await page.keyboard.press('Escape');

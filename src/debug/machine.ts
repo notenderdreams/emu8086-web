@@ -30,6 +30,7 @@ interface HistoryEntry {
   lastLine: number | null;
   trafficLights: number;
   ledDisplay: number;
+  printout: string;
 }
 
 /** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
@@ -114,6 +115,8 @@ export class Machine {
   trafficLights = 0;
   /** Signed number on the LED display device (port 199). */
   ledDisplay = 0;
+  /** Paper of the printer device (port 130). */
+  printout: string = '';
 
   constructor() {
     this.cpu.allow186 = true;
@@ -121,6 +124,7 @@ export class Machine {
     this.env.log = (line) => this.addLog(line);
     this.cpu.ports = {
       input: (port, word) => {
+        if (port === 130) return 0; // always ready
         if (port === 4) return word ? this.trafficLights : this.trafficLights & 0xff;
         if (port === 5 && !word) return this.trafficLights >> 8;
         // EMU8086 4.08 reads 0 from ports without a virtual device (checked for 60h, 61h, 70h, 0 and 3F8h)
@@ -128,6 +132,7 @@ export class Machine {
         return 0;
       },
       output: (port, value, word) => {
+        if (port === 130) { this.print(value & 0xff); return; }
         if (port === 199) { this.ledDisplay = word ? (value << 16) >> 16 : value; return; }
         if (port === 4) { this.trafficLights = word ? value : (this.trafficLights & 0xff00) | value; return; }
         if (port === 5 && !word) { this.trafficLights = (this.trafficLights & 0xff) | (value << 8); return; }
@@ -135,6 +140,13 @@ export class Machine {
       },
     };
     this.env.initMachine();
+  }
+
+  /** BEL and CR print nothing, BS erases the last character, LF starts a new line. */
+  private print(code: number): void {
+    if (code === 7 || code === 13) return;
+    if (code === 8) this.printout = this.printout.slice(0, -1);
+    else this.printout = (this.printout + String.fromCharCode(code)).slice(-4000);
   }
 
   addLog(line: string): void {
@@ -171,6 +183,7 @@ export class Machine {
     this.waiting = false;
     this.trafficLights = 0;
     this.ledDisplay = 0;
+    this.printout = '';
     this.history = new HistoryRing(this.history.capacity);
     this.log.length = 0;
     const p = this.program;
@@ -226,6 +239,7 @@ export class Machine {
       lastLine: this.lastLine,
       trafficLights: this.trafficLights,
       ledDisplay: this.ledDisplay,
+      printout: this.printout,
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -309,6 +323,7 @@ export class Machine {
     this.lastLine = e.lastLine;
     this.trafficLights = e.trafficLights;
     this.ledDisplay = e.ledDisplay;
+    this.printout = e.printout;
     this.revision++;
     return true;
   }
