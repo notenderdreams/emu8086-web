@@ -1,0 +1,19 @@
+[package]
+name = "emu8086-web"
+version = "2.0.0"
+description = "Desktop build of emu8086-web"
+repository = "https://github.com/sergiulefter/emu8086-web"
+edition = "2024"
+rust-version = "1.92"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = [] }
