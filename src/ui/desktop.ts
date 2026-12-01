@@ -104,6 +104,7 @@ async function mountDisk(): Promise<void> {
 interface Commands {
   openHandle(handle: ReturnType<typeof handleFor>): void;
   save(): Promise<void>;
+  discard(): Promise<void>;
 }
 
 async function bindWindow(commands: Commands): Promise<void> {
@@ -120,7 +121,7 @@ async function bindWindow(commands: Commands): Promise<void> {
     if (!store.dirty) return;
     const buttons = { yes: 'Save', no: "Don't save", cancel: 'Cancel' };
     const choice = await message(`Save changes to ${store.fileName}?`, { title: 'emu8086', kind: 'warning', buttons });
-    if (choice === buttons.no) return;
+    if (choice === buttons.no) return commands.discard();
     if (choice === buttons.yes) await commands.save();
     // still dirty: cancelled, or the save was abandoned or failed
     if (store.dirty) event.preventDefault();

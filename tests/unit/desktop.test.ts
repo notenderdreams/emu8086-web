@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const tauri = vi.hoisted(() => ({
+  close: null as null | ((e: { preventDefault(): void }) => Promise<void>),
+  choice: '',
+}));
+
+vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => '/data', join: async (...p: string[]) => p.join('/') }));
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({
+    setTitle: async () => {},
+    onCloseRequested: async (fn: typeof tauri.close) => void (tauri.close = fn),
+    onDragDropEvent: async () => {},
+  }),
+}));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ message: async () => tauri.choice, open: async () => null, save: async () => null }));
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  mkdir: async () => {}, readDir: async () => [], readFile: async () => new Uint8Array(), readTextFile: async () => '',
+  remove: async () => {}, writeFile: async () => {}, writeTextFile: async () => {},
+}));
+
+import { discardChanges, openHandle } from '../../src/ui/actions';
+import { initDesktop } from '../../src/ui/desktop';
+import { store } from '../../src/ui/store';
+
+let text = '';
+store.editor = { getText: () => text, setText: (t) => void (text = t), gotoLine() {}, focus() {}, setDiagnostics() {}, command() {} };
+
+const handle = (name: string, content: string) => ({
+  name,
+  getFile: async () => new File([content], name),
+  createWritable: vi.fn(async () => ({ write: async () => {}, close: async () => {} })),
+});
+const open = async (h: ReturnType<typeof handle>) => {
+  store.dirty = false;
+  openHandle(h);
+  await vi.waitFor(() => expect(store.fileName).toBe(h.name));
+};
+
+beforeEach(async () => {
+  await initDesktop({ openHandle, save: async () => {}, discard: discardChanges });
+});
+
+describe('closing the window', () => {
+  it('"Don\'t save" goes back to the saved file', async () => {
+    await open(handle('a.asm', 'saved'));
+    text = 'edited';
+    store.dirty = true;
+    tauri.choice = "Don't save";
+    const preventDefault = vi.fn();
+    await tauri.close!({ preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(text).toBe('saved');
+    expect(store.dirty).toBe(false);
+  });
+});

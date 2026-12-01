@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/styles.css';
-import { openHandle, restoreFileHandle, saveFile } from './ui/actions';
+import { discardChanges, openHandle, restoreFileHandle, saveFile } from './ui/actions';
 import { App } from './ui/App';
 import { initDesktop } from './ui/desktop';
 import { store } from './ui/store';
@@ -15,5 +15,5 @@ createRoot(document.getElementById('root')!).render(
 
 if (isTauri()) {
   restoreFileHandle();
-  initDesktop({ openHandle, save: () => saveFile() }).catch((err) => store.showMessage({ title: 'message', icon: 'warn', text: `desktop integration failed:\n${err}` }));
+  initDesktop({ openHandle, save: () => saveFile(), discard: discardChanges }).catch((err) => store.showMessage({ title: 'message', icon: 'warn', text: `desktop integration failed:\n${err}` }));
 }

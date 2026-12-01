@@ -52,7 +52,22 @@ export function openHandle(handle: FileHandle): void {
   });
 }
 
-const ASM_TYPES = [{ description: 'Assembly source', accept: { 'text/plain': ['.asm', '.txt', '.inc'] } }];
+/** "Don't save" on close: go back to what is on disk, so the next start does not bring the edits back. */
+export async function discardChanges(): Promise<void> {
+  if (fileHandle) {
+    try {
+      const text = await (await fileHandle.getFile()).text();
+      loadDocument(text, fileHandle.name);
+      return;
+    } catch {
+      /* the file is gone or unreadable: start empty */
+    }
+  }
+  setFileHandle(null);
+  loadDocument(TEMPLATES.com, 'noname.asm');
+}
+
+const ASM_TYPES =[{ description: 'Assembly source', accept: { 'text/plain': ['.asm', '.txt', '.inc'] } }];
 
 /** Native dialogs on the desktop, the File System Access API in a browser. */
 function pickers(): Pick<PickerWindow, 'showOpenFilePicker' | 'showSaveFilePicker'> {
