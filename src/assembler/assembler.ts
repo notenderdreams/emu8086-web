@@ -77,8 +77,6 @@ const IGNORED_DIRECTIVES = new Set(['NAME', 'TITLE', 'PAGE', 'ASSUME', '.8086', 
 const UNSUPPORTED_DIRECTIVES: Record<string, string> = {
   SEGMENT: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
   ENDS: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
-  '.STARTUP': '.STARTUP is not supported yet',
-  '.EXIT': '.EXIT is not supported yet; use MOV AX, 4C00h / INT 21h',
   LABEL: 'the LABEL directive is not supported; use "name:" or a DB/DW variable',
   EXTRN: 'EXTRN/PUBLIC (multi-module programs) are not supported',
   PUBLIC: 'EXTRN/PUBLIC (multi-module programs) are not supported',
@@ -153,6 +151,8 @@ class Assembler {
   private outputTypeLine = 0;
   private sawOrg100 = false;
   private simplified = false;
+  /** First statement of .STARTUP: the entry point when END names none. */
+  private startup: Stmt | null = null;
   private endLabel: { expr: Expr; line: number; col: number } | null = null;
   private final = false;
   private here = 0;
@@ -383,6 +383,23 @@ class Assembler {
 
     if (SIMPLIFIED_SEGMENT_DIRECTIVES.has(first.upper)) {
       this.simplified = true;
+      return false;
+    }
+
+    if (first.upper === '.STARTUP' || first.upper === '.EXIT') {
+      this.simplified = true;
+      const emitted = this.stmts.length;
+      const emit = (source: string) => this.parseStatement(lexLine(source, line, 10).tokens, line, endCol, procStack);
+      if (first.upper === '.STARTUP') {
+        emit('MOV AX, @DATA');
+        emit('MOV DS, AX');
+        this.startup = this.stmts[emitted];
+      } else {
+        const code = toks[k + 1];
+        if (code && code.kind !== 'num') throw new AsmError('.EXIT takes an optional numeric return code', line, code.col, code.text.length);
+        emit(`MOV AX, ${0x4c00 + (code?.kind === 'num' ? code.value & 0xff : 0)}`);
+        emit('INT 21h');
+      }
       return false;
     }
 
@@ -671,7 +688,7 @@ class Assembler {
     const bytes = new Uint8Array(Math.max(0, end - imgOrigin));
     for (const [a, v] of image) if (a >= imgOrigin) bytes[a - imgOrigin] = v;
 
-    let entry = imgOrigin;
+    let entry = this.startup?.address ?? imgOrigin;
     if (this.endLabel) {
       try {
         const v = this.evaluate(this.endLabel.expr, this.endLabel.line);

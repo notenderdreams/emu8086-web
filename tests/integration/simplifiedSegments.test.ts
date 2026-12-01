@@ -36,3 +36,20 @@ describe('simplified segment directives', () => {
     expect(run(`.MODEL SMALL\n.STACK 100H\n${body}`).text).toBe('Hello world!');
   });
 });
+
+describe('.STARTUP and .EXIT', () => {
+  it('sets DS, starts at .STARTUP and exits with the given code', () => {
+    const { text, outcome } = run(`.MODEL SMALL
+.DATA
+m DB 'Hello world!$'
+.CODE
+.STARTUP
+    LEA DX, m
+    MOV AH, 9
+    INT 21H
+.EXIT 3
+END`);
+    expect(text).toBe('Hello world!');
+    expect(outcome.stop).toMatchObject({ reason: 'exit', exitCode: 3 });
+  });
+});

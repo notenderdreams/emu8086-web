@@ -51,6 +51,7 @@ when the immediate fits in -128..255 or there is no immediate (`MOV [BX], 5`, `I
 | `#MEM=address,bytes-address,bytes#` | supported for BIN/boot: physical or segment:offset addresses, hexadecimal byte strings; reapplied on reset/reload |
 | `#make_exe#`, `SEGMENT/ENDS`, `LABEL`, `EXTRN/PUBLIC`, `DQ`, `DT` | explicit "not supported" diagnostic |
 | `.MODEL`, `.STACK`, `.DATA`, `.CODE`, `@DATA`, `@CODE` | supported as a single 64 KB segment loaded like a COM program; `.STACK` size ignored; no EXE file or relocation |
+| `.STARTUP`, `.EXIT [code]` | supported |
 | `#fasm#`, `#masm#`, `#start=…#` | warning, ignored |
 
 `.RADIX` starts at decimal for each assembly and affects subsequent unsuffixed literals, including data,
