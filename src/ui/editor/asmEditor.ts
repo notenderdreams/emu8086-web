@@ -234,9 +234,11 @@ export function changeCase(view: EditorView, upper: boolean): boolean {
   return true;
 }
 
+export const TAB_SIZE = 4;
+
 /**
  * edit → advanced → tabify / untabify selection: rewrites the leading whitespace of every selected line
- * with tabs (8 columns, as the editor's tab size) or with spaces.
+ * with tabs (TAB_SIZE columns) or with spaces.
  */
 export function tabifySelection(view: EditorView, tabify: boolean): boolean {
   const { state } = view;
@@ -249,8 +251,8 @@ export function tabifySelection(view: EditorView, tabify: boolean): boolean {
       const line = state.doc.line(n);
       const lead = /^[ \t]*/.exec(line.text)![0];
       let cols = 0;
-      for (const ch of lead) cols = ch === '\t' ? (Math.floor(cols / 8) + 1) * 8 : cols + 1;
-      const insert = tabify ? '\t'.repeat(Math.floor(cols / 8)) + ' '.repeat(cols % 8) : ' '.repeat(cols);
+      for (const ch of lead) cols = ch === '\t' ? (Math.floor(cols / TAB_SIZE) + 1) * TAB_SIZE : cols + 1;
+      const insert = tabify ? '\t'.repeat(Math.floor(cols / TAB_SIZE)) + ' '.repeat(cols % TAB_SIZE) : ' '.repeat(cols);
       if (insert !== lead) changes.push({ from: line.from, to: line.from + lead.length, insert });
     }
   }
@@ -326,7 +328,7 @@ export function createEditorState(text: string, cb: EditorCallbacks): EditorStat
       ...historyKeymap,
       ...defaultKeymap,
     ]),
-    EditorState.tabSize.of(8),
+    EditorState.tabSize.of(TAB_SIZE),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) cb.onChange();
       if (u.selectionSet || u.docChanged) {

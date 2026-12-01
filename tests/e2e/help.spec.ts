@@ -83,7 +83,7 @@ test('edit → advanced: show line numbers, tabify / untabify, display whitespac
   await page.locator('[data-win=editor] .cm-content').click();
   await page.keyboard.press('ControlOrMeta+a');
   await advanced('tabify selection');
-  expect(await editorText(page)).toBe('\tmov ax, 1\n    ret');
+  expect(await editorText(page)).toBe('\t\tmov ax, 1\n\tret');
   await page.keyboard.press('ControlOrMeta+a');
   await advanced('untabify selection');
   expect(await editorText(page)).toBe('        mov ax, 1\n    ret');

@@ -10,7 +10,7 @@ function esc(s: string): string {
 
 export function sourceToHtml(text: string, title: string): string {
   const lines = text.split(/\r?\n/).map((line, i) => {
-    const body = tokenizeLine(line.replace(/\t/g, '        '))
+    const body = tokenizeLine(line.replace(/\t/g, '    '))
       .map((t) => `<span style="color:${COLORS[t.cls]}">${esc(t.text)}</span>`)
       .join('');
     return `<span style="color:#808080">${String(i + 1).padStart(2, '0')}</span>  ${body}`;

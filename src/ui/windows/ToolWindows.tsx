@@ -51,7 +51,7 @@ export function SourceWindow() {
               </span>
               <span className="tx">
                 <span className="inv">
-                  {tokenizeLine(line.replace(/\t/g, '        ')).map((t, k) => (
+                  {tokenizeLine(line.replace(/\t/g, '    ')).map((t, k) => (
                     <span key={k} className={`t-${t.cls}`}>{t.text}</span>
                   ))}
                   {line === '' ? ' ' : ''}
