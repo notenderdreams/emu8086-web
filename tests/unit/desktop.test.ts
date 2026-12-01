@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const tauri = vi.hoisted(() => ({
   close: null as null | ((e: { preventDefault(): void }) => Promise<void>),
   choice: '',
+  write: async () => {},
 }));
 
 vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => '/data', join: async (...p: string[]) => p.join('/') }));
@@ -16,7 +17,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('@tauri-apps/plugin-dialog', () => ({ message: async () => tauri.choice, open: async () => null, save: async () => null }));
 vi.mock('@tauri-apps/plugin-fs', () => ({
   mkdir: async () => {}, readDir: async () => [], readFile: async () => new Uint8Array(), readTextFile: async () => '',
-  remove: async () => {}, writeFile: async () => {}, writeTextFile: async () => {},
+  remove: async () => {}, writeFile: () => tauri.write(), writeTextFile: async () => {},
 }));
 
 import { discardChanges, openHandle } from '../../src/ui/actions';
@@ -37,7 +38,7 @@ const open = async (h: ReturnType<typeof handle>) => {
   await vi.waitFor(() => expect(store.fileName).toBe(h.name));
 };
 
-beforeEach(async () => {
+beforeAll(async () => {
   await initDesktop({ openHandle, save: async () => {}, discard: discardChanges });
 });
 
@@ -52,5 +53,20 @@ describe('closing the window', () => {
     expect(preventDefault).not.toHaveBeenCalled();
     expect(text).toBe('saved');
     expect(store.dirty).toBe(false);
+  });
+
+  it('waits for virtual disk writes', async () => {
+    let finish!: () => void;
+    tauri.write = () => new Promise<void>((resolve) => void (finish = resolve));
+    const env = store.session.machine.env;
+    env.state = { ...env.state, files: new Map([['A.TXT', new Uint8Array(1)]]) };
+    store.session.reset();
+    store.dirty = false;
+    let closed = false;
+    const closing = tauri.close!({ preventDefault() {} }).then(() => void (closed = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(closed).toBe(false);
+    finish();
+    await closing;
   });
 });

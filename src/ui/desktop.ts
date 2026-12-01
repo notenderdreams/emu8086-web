@@ -60,6 +60,9 @@ function dosName(host: string): string {
   }
 }
 
+/** Virtual disk writes still on their way to the host. */
+let queue = Promise.resolve();
+
 /** Loads the virtual disk from <app data>/vdrive and writes later changes back. */
 async function mountDisk(): Promise<void> {
   const dir = await join(await appDataDir(), 'vdrive');
@@ -75,7 +78,6 @@ async function mountDisk(): Promise<void> {
   env.state = { ...env.state, files };
 
   let synced: ReadonlyMap<string, Uint8Array> = files;
-  let queue = Promise.resolve();
   const sync = () => {
     const next = env.state.files;
     if (next === synced) return;
@@ -118,17 +120,26 @@ async function bindWindow(commands: Commands): Promise<void> {
   retitle();
   await win.onCloseRequested(async (event) => {
     store.persistDocument();
-    if (!store.dirty) return;
-    const buttons = { yes: 'Save', no: "Don't save", cancel: 'Cancel' };
-    const choice = await message(`Save changes to ${store.fileName}?`, { title: 'emu8086', kind: 'warning', buttons });
-    if (choice === buttons.no) return commands.discard();
-    if (choice === buttons.yes) await commands.save();
-    // still dirty: cancelled, or the save was abandoned or failed
-    if (store.dirty) event.preventDefault();
+    if (store.dirty && !(await settleDocument(commands))) return event.preventDefault();
+    // the window is destroyed as soon as this returns
+    await queue;
   });
   await win.onDragDropEvent(({ payload }) => {
     if (payload.type === 'drop' && payload.paths[0]) commands.openHandle(handleFor(payload.paths[0]));
   });
+}
+
+/** Asks about unsaved changes; false keeps the window open. */
+async function settleDocument(commands: Commands): Promise<boolean> {
+  const buttons = { yes: 'Save', no: "Don't save", cancel: 'Cancel' };
+  const choice = await message(`Save changes to ${store.fileName}?`, { title: 'emu8086', kind: 'warning', buttons });
+  if (choice === buttons.no) {
+    await commands.discard();
+    return true;
+  }
+  if (choice === buttons.yes) await commands.save();
+  // still dirty: cancelled, or the save was abandoned or failed
+  return !store.dirty;
 }
 
 export async function initDesktop(commands: Commands): Promise<void> {
