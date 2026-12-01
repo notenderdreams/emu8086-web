@@ -61,11 +61,23 @@ runtime dependency. The font licence ships alongside the fonts. The `bundled-lic
 `vite.config.ts` fails the build if a bundled package has no licence file. The official site serves
 the [build notices](https://emu8086.sergiulefter.com/LICENSES.txt).
 
+## Desktop app
+
+The Tauri JavaScript packages (`@tauri-apps/api`, `plugin-dialog`, `plugin-fs`) are MIT or Apache-2.0 and are
+covered by `LICENSES.txt`.
+
+The desktop binary also links Rust crates: `tauri` and its plugins (MIT or Apache-2.0) and their dependencies.
+Most are MIT, Apache-2.0, BSD, Zlib, ISC or Unicode-3.0; `cssparser`, `cssparser-macros`, `dtoa-short`,
+`selectors` and `option-ext` are MPL-2.0. This is from `cargo metadata`, which lists crates for all platforms.
+**Their notices are not yet included in the app or in `LICENSES.txt`**, which a distributed build would need.
+`src-tauri/Cargo.lock` pins the versions.
+
 ## Development and test only (not shipped)
 
 | Component | Licence |
 |---|---|
 | vite, @vitejs/plugin-react, vitest, tsx | MIT |
+| @tauri-apps/cli | MIT or Apache-2.0 |
 | typescript, @playwright/test (and Playwright browsers) | Apache-2.0 |
 | @types/react, @types/react-dom, @types/node | MIT |
 | **SingleStepTests/8088** v2 test data (Daniel Balsom), downloaded on demand to `.cache/` by `bun run test:conformance`, revision `aea84484abc79d09639d855b7b0ab32bc9e4dbeb`; not committed | MIT |

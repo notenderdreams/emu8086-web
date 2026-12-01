@@ -21,8 +21,7 @@ explicit message. Nothing is faked.
   an addition. It replaces EMU8086's separate "waiting for input" panel.
 - **Keyboard buffer indicator** shows `n/15`, the real BIOS ring-buffer capacity. EMU8086 shows `n/16`.
 - **Examples**: the example set is original (hello, add/subtract, sum, compare, bases, palindrome, simple i/o, video
-  memory). EMU8086's own examples are proprietary and are not bundled. The traffic lights, LED and stepper motor
-  examples are omitted because they need virtual devices.
+  memory). EMU8086's own examples are proprietary and are not bundled, and there are no device examples.
 - **Icons and artwork** are original drawings in the same spirit. EMU8086 icons are not copied.
 - **Options dialog** offers step delay, instruction limit per run, auto-show screen, screen font and window layout.
   It does not offer EMU8086's editor colour and font customisation.
@@ -34,7 +33,8 @@ explicit message. Nothing is faked.
   version is always current. `.RADIX` and `#MEM` use source directives and the existing editor/emulator views;
   no feature-specific controls have been added. See `research/EMU8086_DIRECTIVE_UI_RESEARCH.md`.
 - **Menus** list the same items as EMU8086 4.08. Items that cannot work in a browser are greyed out with a tooltip:
-  keystroke macros, fasm, set output directory, the virtual devices and the virtual drive. The file menu has no
+  keystroke macros, fasm, set output directory, the stepper motor, robot and VGA state devices, and the virtual
+  floppy items. The file menu has no
   recent-files list and no exit item.
 - **Fonts**: IBM VGA 8×14 stands in for the Windows "Terminal" font, and IBM VGA 9×16 is used for the screen
   (int10h.org, CC BY-SA 4.0). UI text uses Segoe UI or Tahoma when installed, otherwise a sans-serif fallback
@@ -45,9 +45,9 @@ explicit message. Nothing is faked.
   FPU instructions.
 - INCLUDE can open only the bundled `emu8086.inc`: a browser has no folders, so your own include files are reported
   as not found. Macro error messages are worded differently from EMU8086's but appear on the same line.
-- Graphics video modes (INT 10h AH=00h with AL=13h), pixel services, mouse (INT 33h), disk and file services
-  (INT 13h, INT 21h 39h–57h), printer (INT 17h, INT 21h/05h).
-- Virtual devices, virtual floppy drives, external debug.exe or command prompt, stop on condition, ALU and FPU
+- Graphics video modes (INT 10h AH=00h with AL=13h), pixel services, mouse (INT 33h), disk services (INT 13h),
+  folder and other file functions (INT 21h 39h–3Bh, 43h–57h), printer (INT 17h, INT 21h/05h).
+- The stepper motor, robot and VGA state devices, virtual floppy drives, external debug.exe or command prompt, stop on condition, ALU and FPU
   windows, saving/loading emulator state, command-line parameters, recent-file lists, check for update.
 - Hardware interrupts (timer, keyboard IRQ). Programs read the keyboard through INT 16h or INT 21h, whose
   buffer is filled from the emulator screen.

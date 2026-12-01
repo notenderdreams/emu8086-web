@@ -30,6 +30,13 @@ rendering run in the browser tab; there is no backend.
 | `src/debug` | `Machine` (atomic step with history, stop reasons, source mapping), `EmulatorSession` (time-sliced Run, step over, run until, limits), calculator, debug.exe commands | `machine.step() → {executed, stop, waiting}`, `machine.stepBack()`, `session.toggleRun()` |
 | `src/ui` | Window manager (z-order, drag, resize, min/max/close, persisted layout), menus, toolbars, CodeMirror editor, emulator windows | `store` (useSyncExternalStore) |
 
+## Devices, files and the desktop app
+
+- Port devices are fields of `Machine`; step back restores them through a snapshot shared between steps.
+- `INT 21h` file services keep the virtual disk in `ServiceState`, replaced on every change.
+- In the Tauri app, `src/ui/desktop.ts` adds native dialogs and mirrors the disk to `vdrive/` in the app data
+  folder. The Rust side only registers plugins and creates the window.
+
 ## Execution and stop semantics
 
 - `HLT` → stop reason `halt` ("the emulator is halted.").
