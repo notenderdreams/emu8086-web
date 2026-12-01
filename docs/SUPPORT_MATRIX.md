@@ -100,4 +100,6 @@ LED display on port 199: a word is shown as a signed number (a byte write as uns
 
 Printer on port 130: prints the byte written (BS erases, LF new line, BEL and CR ignored); reading returns 0 (ready).
 
+Thermometer: temperature (signed byte) on port 125, heater on port 127 (1 on, 0 off). While its window is open it changes by one degree per second; it starts at 15. These rates are this project's choice, not measured from EMU8086.
+
 On other ports `IN` returns 0 and `OUT` is ignored; both are logged in the debug window ("no device attached").

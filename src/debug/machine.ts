@@ -31,6 +31,8 @@ interface HistoryEntry {
   trafficLights: number;
   ledDisplay: number;
   printout: string;
+  temperature: number;
+  heaterOn: boolean;
 }
 
 /** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
@@ -117,6 +119,9 @@ export class Machine {
   ledDisplay = 0;
   /** Paper of the printer device (port 130). */
   printout: string = '';
+  /** Thermometer device: temperature on port 125, heater switch on port 127. */
+  temperature = 15;
+  heaterOn = false;
 
   constructor() {
     this.cpu.allow186 = true;
@@ -124,6 +129,7 @@ export class Machine {
     this.env.log = (line) => this.addLog(line);
     this.cpu.ports = {
       input: (port, word) => {
+        if (port === 125) return this.temperature & 0xff;
         if (port === 130) return 0; // always ready
         if (port === 4) return word ? this.trafficLights : this.trafficLights & 0xff;
         if (port === 5 && !word) return this.trafficLights >> 8;
@@ -132,6 +138,7 @@ export class Machine {
         return 0;
       },
       output: (port, value, word) => {
+        if (port === 127) { this.heaterOn = (value & 1) === 1; return; }
         if (port === 130) { this.print(value & 0xff); return; }
         if (port === 199) { this.ledDisplay = word ? (value << 16) >> 16 : value; return; }
         if (port === 4) { this.trafficLights = word ? value : (this.trafficLights & 0xff00) | value; return; }
@@ -147,6 +154,11 @@ export class Machine {
     if (code === 7 || code === 13) return;
     if (code === 8) this.printout = this.printout.slice(0, -1);
     else this.printout = (this.printout + String.fromCharCode(code)).slice(-4000);
+  }
+
+  /** One second of device time: one degree up with the heater on, one down (to 0) with it off. */
+  tickThermometer(): void {
+    this.temperature = this.heaterOn ? Math.min(127, this.temperature + 1) : Math.max(0, this.temperature - 1);
   }
 
   addLog(line: string): void {
@@ -184,6 +196,8 @@ export class Machine {
     this.trafficLights = 0;
     this.ledDisplay = 0;
     this.printout = '';
+    this.temperature = 15;
+    this.heaterOn = false;
     this.history = new HistoryRing(this.history.capacity);
     this.log.length = 0;
     const p = this.program;
@@ -240,6 +254,8 @@ export class Machine {
       trafficLights: this.trafficLights,
       ledDisplay: this.ledDisplay,
       printout: this.printout,
+      temperature: this.temperature,
+      heaterOn: this.heaterOn,
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -324,6 +340,8 @@ export class Machine {
     this.trafficLights = e.trafficLights;
     this.ledDisplay = e.ledDisplay;
     this.printout = e.printout;
+    this.temperature = e.temperature;
+    this.heaterOn = e.heaterOn;
     this.revision++;
     return true;
   }

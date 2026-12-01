@@ -133,6 +133,8 @@ function emulatorMenus(): MenuDef[] {
           ? { label, action: () => store.open('led') }
           : label === 'Printer.exe'
           ? { label, action: () => store.open('printer') }
+          : label === 'Thermometer.exe'
+          ? { label, action: () => store.open('thermo') }
           : { label, disabled: true, title: 'this virtual device is not available in the browser version' }),
     },
     {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Window } from './Window';
 import { Icons } from '../icons';
 import { store, useStore, type Watch } from '../store';
@@ -348,6 +348,27 @@ export function PrinterWindow() {
       <pre className="dlg" data-testid="printer" style={{ margin: 0, minHeight: 120, maxHeight: 160, overflow: 'auto', background: '#fff' }}>
         {s.session.machine.printout}
       </pre>
+    </Window>
+  );
+}
+
+export function ThermometerWindow() {
+  const s = useStore();
+  const open = s.wins.thermo.open;
+  useEffect(() => {
+    if (!open) return;
+    const id = setInterval(() => {
+      store.session.machine.tickThermometer();
+      store.emit();
+    }, 1000);
+    return () => clearInterval(id);
+  }, [open]);
+  return (
+    <Window id="thermo" title="thermometer" icon={<Icons.appTool />} tool resizable={false}>
+      <div className="dlg" data-testid="thermometer">
+        <div style={{ font: 'bold 28px monospace' }}>{s.session.machine.temperature} &deg;C</div>
+        <div>heater {s.session.machine.heaterOn ? 'on' : 'off'}</div>
+      </div>
     </Window>
   );
 }
