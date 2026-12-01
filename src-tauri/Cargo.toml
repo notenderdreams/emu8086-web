@@ -17,3 +17,11 @@ tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 tauri = { version = "2.13.0", features = [] }
+
+# Smallest binary: whole-program optimisation, optimise for size, no symbols or unwinding.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true
