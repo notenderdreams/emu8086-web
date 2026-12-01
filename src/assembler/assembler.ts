@@ -75,8 +75,6 @@ const DATA_DIRECTIVES: Record<string, number> = { DB: 1, DW: 2, DD: 4 };
 const SIMPLIFIED_SEGMENT_DIRECTIVES = new Set(['.MODEL', '.STACK', '.DATA', '.CODE']);
 const IGNORED_DIRECTIVES = new Set(['NAME', 'TITLE', 'PAGE', 'ASSUME', '.8086', '.186', 'SUBTTL', '.LIST', '.NOLIST']);
 const UNSUPPORTED_DIRECTIVES: Record<string, string> = {
-  SEGMENT: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
-  ENDS: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
   LABEL: 'the LABEL directive is not supported; use "name:" or a DB/DW variable',
   EXTRN: 'EXTRN/PUBLIC (multi-module programs) are not supported',
   PUBLIC: 'EXTRN/PUBLIC (multi-module programs) are not supported',
@@ -151,6 +149,9 @@ class Assembler {
   private outputTypeLine = 0;
   private sawOrg100 = false;
   private simplified = false;
+  /** Names declared with SEGMENT. They all stand for the one load segment, like @DATA. */
+  private segmentNames = new Set<string>();
+  private openSegments: { name: string; line: number; col: number }[] = [];
   /** First statement of .STARTUP: the entry point when END names none. */
   private startup: Stmt | null = null;
   private endLabel: { expr: Expr; line: number; col: number } | null = null;
@@ -286,6 +287,7 @@ class Assembler {
         this.error(e, lineNo, src.from, text);
       }
     }
+    for (const g of this.openSegments) this.error(new AsmError(`no ENDS for segment: ${g.name}`, g.line, g.col, g.name.length), g.line);
     for (const p of procStack) this.error(new AsmError(`no ENDP for: ${p.name}`, p.line, p.col, p.name.length), p.line);
   }
 
@@ -421,6 +423,18 @@ class Assembler {
       if (d === 'EQU' || d === '=') {
         this.checkName(first, line);
         this.parseEqu(first, toks.slice(k + 2), line, endCol, d === '=');
+        return false;
+      }
+      if (d === 'SEGMENT') {
+        this.checkName(first, line);
+        this.simplified = true;
+        this.segmentNames.add(first.upper);
+        this.openSegments.push({ name: first.upper, line, col: first.col });
+        return false;
+      }
+      if (d === 'ENDS') {
+        if (this.openSegments.at(-1)?.name !== first.upper) throw new AsmError(`ENDS without matching SEGMENT: ${first.text}`, line, first.col, first.text.length);
+        this.openSegments.pop();
         return false;
       }
       if (d === 'PROC') {
@@ -572,7 +586,7 @@ class Assembler {
         const dollar = /^\$(\d+)$/.exec(e.name);
         if (dollar && !this.syms.has(e.name)) return { v: this.here + parseInt(dollar[1], 10), known: true, reloc: false };
         const s = this.syms.get(e.name);
-        if (!s && this.simplified && (e.name === '@DATA' || e.name === '@CODE')) {
+        if (!s && this.simplified && (e.name === '@DATA' || e.name === '@CODE' || this.segmentNames.has(e.name))) {
           return { v: COM_LOAD_SEGMENT, known: true, reloc: false };
         }
         if (!s) {

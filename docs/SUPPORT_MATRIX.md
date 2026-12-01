@@ -49,9 +49,10 @@ when the immediate fits in -128..255 or there is no immediate (`MOV [BX], 5`, `I
 | `.RADIX base` | supported: numeric base 2–16, decimal selectors; explicit suffixes and `0x` override the default |
 | `#make_com#`, `#make_bin#`, `#make_boot#`, `#LOAD_SEGMENT=…#`, `#LOAD_OFFSET=…#`, `#CS=…#` … `#SP=…#`, `#AX=…#`, `#AL=…#` … | supported |
 | `#MEM=address,bytes-address,bytes#` | supported for BIN/boot: physical or segment:offset addresses, hexadecimal byte strings; reapplied on reset/reload |
-| `#make_exe#`, `SEGMENT/ENDS`, `LABEL`, `EXTRN/PUBLIC`, `DQ`, `DT` | explicit "not supported" diagnostic |
+| `#make_exe#`, `LABEL`, `EXTRN/PUBLIC`, `DQ`, `DT` | explicit "not supported" diagnostic |
 | `.MODEL`, `.STACK`, `.DATA`, `.CODE`, `@DATA`, `@CODE` | supported as a single 64 KB segment loaded like a COM program; `.STACK` size ignored; no EXE file or relocation |
 | `.STARTUP`, `.EXIT [code]` | supported |
+| `name SEGMENT` / `ENDS`, `ASSUME` | all segments share one 64 KB segment; a segment name has the value of `@DATA`; `ASSUME` ignored |
 | `#fasm#`, `#masm#`, `#start=…#` | warning, ignored |
 
 `.RADIX` starts at decimal for each assembly and affects subsequent unsuffixed literals, including data,

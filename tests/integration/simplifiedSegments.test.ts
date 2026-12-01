@@ -53,3 +53,34 @@ END`);
     expect(outcome.stop).toMatchObject({ reason: 'exit', exitCode: 3 });
   });
 });
+
+describe('SEGMENT / ENDS', () => {
+  it('runs a program with data, stack and code segments', () => {
+    const { text, outcome } = run(`DATA SEGMENT
+    m DB 'Hello world!$'
+DATA ENDS
+STACK SEGMENT STACK
+    DW 16 DUP(?)
+STACK ENDS
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA, SS:STACK
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV ES, AX
+    LEA DX, m
+    MOV AH, 9
+    INT 21H
+    MOV AH, 4CH
+    INT 21H
+CODE ENDS
+END START`);
+    expect(text).toBe('Hello world!');
+    expect(outcome.stop).toMatchObject({ reason: 'exit' });
+  });
+
+  it('rejects unbalanced segments', () => {
+    expect(assemble('a ENDS').diagnostics[0].message).toMatch(/ENDS without/);
+    expect(assemble('a SEGMENT\nret').diagnostics[0].message).toMatch(/no ENDS/);
+  });
+});
