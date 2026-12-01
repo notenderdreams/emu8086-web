@@ -14,7 +14,7 @@ import { loadExecutableFile } from '../loadExecutable';
 import { parseAddress } from '../addressParser';
 
 const ROW = 14;
-const unavailable = 'not available in the browser version of emu8086-web';
+const unavailable = 'not available in the browser version of emu8086';
 
 function emulatorMenus(): MenuDef[] {
   const m = store.session.machine;

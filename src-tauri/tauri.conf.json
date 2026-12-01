@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "emu8086-web",
+  "productName": "emu8086",
   "version": "../package.json",
   "identifier": "com.sergiulefter.emu8086-web",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "create": false,
-        "title": "emu8086-web",
+        "title": "emu8086",
         "width": 1280,
         "height": 800,
         "dragDropEnabled": false

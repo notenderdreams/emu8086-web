@@ -172,7 +172,7 @@ export function preprocess(source: string, includes: IncludeFiles = {}): Preproc
         const content = includes[name.toLowerCase()] ?? includes[name.toLowerCase().replace(/^.*[\\/]/, '')];
         if (origin === null) expandedLines.set(line, { name, col: sig[0].col, length: text.trimEnd().length - sig[0].col + 1 });
         if (content === undefined) {
-          error(`cannot open include file: ${name || '(no name)'} (emu8086-web provides ${Object.keys(includes).join(', ') || 'no include files'})`, line, sig[0].col, text.trimEnd().length - sig[0].col + 1);
+          error(`cannot open include file: ${name || '(no name)'} (emu8086 provides ${Object.keys(includes).join(', ') || 'no include files'})`, line, sig[0].col, text.trimEnd().length - sig[0].col + 1);
         } else if (depth >= MAX_DEPTH) {
           error(`INCLUDE nested too deeply: ${name}`, line, sig[0].col);
         } else {

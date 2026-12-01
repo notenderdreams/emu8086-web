@@ -249,10 +249,10 @@ export function OptionsDialog() {
 // ------------------------------------------------------------ about
 export function AboutDialog() {
   return (
-    <Window id="about" title="about emu8086-web" icon={<Icons.appTool />} tool resizable={false}>
+    <Window id="about" title="about emu8086" icon={<Icons.appTool />} tool resizable={false}>
       <div className="dlg">
         <div className="msg-body" style={{ flexDirection: 'column', gap: 6, overflowY: 'auto' }}>
-          <b style={{ fontSize: 14 }} data-testid="about-version">emu8086-web {APP_VERSION}</b>
+          <b style={{ fontSize: 14 }} data-testid="about-version">emu8086 {APP_VERSION}</b>
           <span>Independent browser assembler and emulator modelled on EMU8086 4.08.</span>
           <span>Runs in this tab without a server, account or network access.</span>
           <span>

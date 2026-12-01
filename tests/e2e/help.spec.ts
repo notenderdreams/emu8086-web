@@ -42,12 +42,12 @@ test('editor menus match EMU8086 4.08', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'check for an update...' }).click();
   await expect(page.getByText('every time the page is loaded it is the latest version')).toBeVisible();
   const version = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version as string;
-  await expect(page.getByText(`this is emu8086-web ${version}.`)).toBeVisible();
+  await expect(page.getByText(`this is emu8086 ${version}.`)).toBeVisible();
   await page.keyboard.press('Enter');
 
   await page.getByRole('menuitem', { name: 'help' }).click();
   await page.getByRole('menuitem', { name: 'about...' }).click();
-  await expect(page.getByTestId('about-version')).toHaveText(`emu8086-web ${version}`);
+  await expect(page.getByTestId('about-version')).toHaveText(`emu8086 ${version}`);
   const github = page.getByTestId('about-github');
   await expect(github).toHaveText('GitHub');
   await expect(github).toHaveAttribute('href', 'https://github.com/sergiulefter/emu8086-web');

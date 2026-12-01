@@ -342,7 +342,7 @@ class Assembler {
       return;
     }
     if (key === 'FASM' || key === 'MASM' || key === 'START') {
-      this.warn(`#${m[1]}# is not supported by emu8086-web and is ignored`, line, col, trimmed.length);
+      this.warn(`#${m[1]}# is not supported by emu8086 and is ignored`, line, col, trimmed.length);
       return;
     }
     throw new AsmError(`unknown # directive: #${m[1]}#`, line, col, trimmed.length);

@@ -149,8 +149,8 @@ describe('branding', () => {
   });
 
   it('the editor window and about box use the new name', () => {
-    expect(read('src/ui/windows/EditorWindow.tsx')).toContain('emu8086-web - assembler and microprocessor emulator');
-    expect(read('src/ui/windows/Dialogs.tsx')).toContain('about emu8086-web');
+    expect(read('src/ui/windows/EditorWindow.tsx')).toContain('emu8086 - assembler and microprocessor emulator');
+    expect(read('src/ui/windows/Dialogs.tsx')).toContain('about emu8086');
   });
 });
 

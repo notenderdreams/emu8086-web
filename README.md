@@ -1,18 +1,19 @@
-# emu8086-web — Free Online 8086 Emulator & Assembler
+# emu8086
 
-**emu8086-web** is a free, browser-based Intel 8086 assembler, emulator and debugger inspired by the classic
-**EMU8086** software. You write 8086 assembly, assemble it, and run it one instruction at a time. Along the way
-you can watch the registers, flags, memory, stack and the 80×25 text screen at `B800:0000`. Nothing needs to be
-installed, and everything runs inside your browser tab.
+An Intel 8086 assembler, emulator and debugger in the style of the classic **EMU8086**, for the browser and as a
+small desktop app (Tauri). It is an independent implementation, not affiliated with the original EMU8086, and is
+built on [emu8086-web](https://github.com/sergiulefter/emu8086-web) by Sergiu Lefter.
 
-It was created to make EMU8086-style assembly programming accessible from both Linux and MacOS, without installing Windows
-applications, Wine or a virtual machine.
+![The emulator after six single steps of a program that writes "H" to video memory](docs/screenshots/02-professor-H-stepped.png)
 
-**▶ Open the emulator: https://emu8086.sergiulefter.com/**
+## Added in this copy
 
-[Getting started guide](https://emu8086.sergiulefter.com/guide/) — first programs, debugger controls and compatibility.
+- `.MODEL`/`.DATA`/`.CODE`, `.STARTUP`/`.EXIT` and `SEGMENT`/`ENDS` programs, run in one 64 KB segment
+- Virtual devices: traffic lights, LED display, printer, thermometer and simple I/O
+- `INT 21h` file services (`3Ch`-`42h`) on an in-memory disk
+- A desktop build of about 3 MB, and Bun instead of npm
 
-![emu8086-web running an 8086 program that writes "H" to video memory, after six single steps](docs/screenshots/02-professor-H-stepped.png)
+The public website of the original project does not include these.
 
 ## Features
 
@@ -35,7 +36,7 @@ applications, Wine or a virtual machine.
 
 ## Supported platforms
 
-emu8086-web is designed to run in any current desktop web browser, on **Windows, macOS, Linux or ChromeOS**.
+emu8086 is designed to run in any current desktop web browser, on **Windows, macOS, Linux or ChromeOS**.
 It has been tested in **Chrome and Firefox on Linux**. It needs JavaScript but no plugins, accounts or downloads. The desktop-style
 window layout is designed for laptop and desktop screens (1366×768 or larger); phones are not a target.
 
@@ -49,7 +50,7 @@ window layout is designed for laptop and desktop screens (1366×768 or larger); 
 
 ## Compatibility with EMU8086
 
-emu8086-web is an independent re-creation of the EMU8086 *workflow* and is not affiliated with EMU8086.
+emu8086 is an independent re-creation of the EMU8086 *workflow* and is not affiliated with EMU8086.
 
 **What works like EMU8086:**
 - COM programs (`org 100h`) load at `0700:0100` with a PSP, exactly as EMU8086 4.08 loads them.
@@ -59,10 +60,10 @@ emu8086-web is an independent re-creation of the EMU8086 *workflow* and is not a
 - The disassembly, the memory list and the debugger windows follow EMU8086's formats.
 
 **Not supported yet:**
-- EXE files (`.model` and `segment` programs run as one 64 KB segment)
-- graphics video modes
-- file, disk and mouse services
-- EMU8086's virtual devices
+- EXE files and separate segments
+- graphics video modes and the mouse
+- folder services, and files that survive a page reload
+- the stepper motor and robot devices
 
 Programs that use any of these get a clear message instead of failing silently.
 [docs/KNOWN_UI_DIFFERENCES.md](docs/KNOWN_UI_DIFFERENCES.md) lists every known difference, and
@@ -94,7 +95,7 @@ the layout. The app remembers the window layout and your current source between 
 
 ## FAQ
 
-**What is emu8086-web?**
+**What is emu8086?**
 A free Intel 8086 assembler, emulator and debugger that runs in a web browser. It is inspired by EMU8086 and
 follows its workflow: write code, press *emulate*, then step through it while watching the CPU state.
 
@@ -102,7 +103,7 @@ follows its workflow: write code, press *emulate*, then step through it while wa
 Yes. Open https://emu8086.sergiulefter.com/, paste your program and press **emulate** (F5), then
 **run** (F9) or **single step** (F8).
 
-**Does emu8086-web require installation?**
+**Does emu8086 require installation?**
 No. It is a static web page; all assembling and emulation happen in your browser. If you prefer, you can also
 [run it locally](#run-it-locally) with Node.js.
 
@@ -110,7 +111,7 @@ No. It is a static web page; all assembling and emulation happen in your browser
 Yes. It is developed and tested on Linux in Chrome and Firefox. Because it is a standard web page, it is designed
 to work in any modern browser on Windows, macOS and ChromeOS too, but those systems were not part of the test runs.
 
-**Is emu8086-web free?**
+**Is emu8086 free?**
 Yes, completely free, with no account and no ads.
 
 **Can it run programs written for EMU8086?**
@@ -132,14 +133,14 @@ undoes the previous instruction, including memory, screen output and keyboard in
 Yes. Use **open** or drag an `.asm` file onto the editor. The emulator's **Load** button also accepts raw `.com`
 and `.bin` files. Files stay on your computer; nothing is uploaded to a server.
 
-**Is emu8086-web affiliated with the original EMU8086?**
+**Is emu8086 affiliated with the original EMU8086?**
 No. It is an independent implementation. The bundled EMU8086 4.08 documentation and macro library retain
 their original attribution and terms.
 
 **What are its limitations?**
 - It emulates an 8086 with the DOS and BIOS services that coursework typically uses. It is not a full PC.
-- It has no EXE programs, graphics modes, disk or file I/O, or virtual devices. INCLUDE can open only the bundled
-  `emu8086.inc`.
+- It produces no EXE files and has no graphics modes. Files live in memory and are lost on reload; folder
+  functions, the stepper motor and the robot are missing. INCLUDE can open only the bundled `emu8086.inc`.
 - Each run stops after 5 million instructions by default (configurable in options), so endless loops can't hang
   the page.
 

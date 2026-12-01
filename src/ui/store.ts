@@ -50,7 +50,7 @@ const DOC_KEY = '8086studio.document.v1';
 const SETTINGS_KEY = '8086studio.settings.v1';
 
 export const DEFAULT_SOURCE = `; You may customize this and other start-up templates;
-; this is the emu8086-web COM template.
+; this is the emu8086 COM template.
 
 org 100h
 
@@ -129,7 +129,7 @@ function defaultLayout(): Record<WinId, Omit<Win, 'id' | 'z' | 'open' | 'minimiz
 }
 
 export const WINDOW_TITLES: Record<WinId, string> = {
-  editor: 'emu8086-web - assembler and microprocessor emulator',
+  editor: 'emu8086 - assembler and microprocessor emulator',
   emulator: 'emulator',
   screen: 'emulator screen (80x25 chars)',
   source: 'original source code',
@@ -149,7 +149,7 @@ export const WINDOW_TITLES: Record<WinId, string> = {
   convertor: 'base convertor',
   ascii: 'ascii codes',
   options: 'options',
-  about: 'about emu8086-web',
+  about: 'about emu8086',
   status: 'assembler status',
   message: 'message',
   symbols: 'symbol table',
