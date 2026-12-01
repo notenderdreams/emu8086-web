@@ -11,7 +11,7 @@ import { hex4 } from '../debug/machine';
 import { physical } from '../cpu/memory';
 
 export type WinId =
-  | 'editor' | 'emulator' | 'screen' | 'source' | 'viewer' | 'flags' | 'stack' | 'vars' | 'debug' | 'lights' | 'led' | 'printer' | 'thermo' | 'simple'
+  | 'editor' | 'emulator' | 'screen' | 'source' | 'viewer' | 'flags' | 'stack' | 'vars' | 'debug' | 'lights' | 'led' | 'printer' | 'thermo' | 'simple' | 'disk'
   | 'memory' | 'calculator' | 'convertor' | 'ascii' | 'options' | 'about' | 'status'
   | 'message' | 'symbols' | 'listing' | 'template' | 'lexflags' | 'goto' | 'find' | 'confirm';
 
@@ -105,6 +105,7 @@ function defaultLayout(): Record<WinId, Omit<Win, 'id' | 'z' | 'open' | 'minimiz
     printer: { x: Math.max(10, vw - 330), y: 380, w: 300, h: 200 },
     thermo: { x: Math.max(10, vw - 330), y: 420, w: 220, h: 120 },
     simple: { x: Math.max(10, vw - 330), y: 460, w: 240, h: 110 },
+    disk: { x: 200, y: 140, w: 360, h: 240 },
     flags: { x: Math.max(10, vw - 500), y: 90, w: 220, h: 240 },
     stack: { x: Math.max(10, vw - 740), y: 110, w: 210, h: 320 },
     vars: { x: Math.max(10, vw - 690), y: 450, w: 400, h: 240 },
@@ -134,6 +135,7 @@ export const WINDOW_TITLES: Record<WinId, string> = {
   source: 'original source code',
   viewer: 'extended value viewer',
   flags: 'flags',
+  disk: 'virtual disk',
   simple: 'simple I/O',
   thermo: 'thermometer',
   printer: 'printer',
@@ -162,7 +164,7 @@ export const WINDOW_TITLES: Record<WinId, string> = {
 /** Windows reachable from the task bar (dialogs are not listed). */
 export const TASK_WINDOWS: WinId[] = [
   'editor', 'emulator', 'screen', 'source', 'viewer', 'flags', 'stack', 'vars', 'debug', 'memory',
-  'calculator', 'convertor', 'ascii', 'symbols', 'listing', 'lexflags', 'lights', 'led', 'printer', 'thermo', 'simple',
+  'calculator', 'convertor', 'ascii', 'symbols', 'listing', 'lexflags', 'lights', 'led', 'printer', 'thermo', 'simple', 'disk',
 ];
 
 /** Windows that are not resizable (as in EMU8086); a saved size from an older layout is ignored. */

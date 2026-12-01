@@ -142,6 +142,8 @@ function emulatorMenus(): MenuDef[] {
     {
       label: 'virtual drive',
       items: [
+        { label: 'view virtual disk', action: () => store.open('disk') },
+        'sep',
         { label: 'boot from virtual floppy', disabled: true, title: unavailable },
         'sep',
         { label: 'write 512 bytes at 0000:7c00 to boot sector', disabled: true, title: unavailable },

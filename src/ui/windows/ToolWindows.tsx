@@ -401,6 +401,27 @@ export function SimpleIoWindow() {
   );
 }
 
+/** Files the program created with INT 21h, shown as text. */
+export function DiskWindow() {
+  const s = useStore();
+  const files = [...s.session.machine.env.state.files];
+  return (
+    <Window id="disk" title="virtual disk" icon={<Icons.appTool />} minW={200}>
+      <div className="dlg" data-testid="disk" style={{ overflow: 'auto', height: '100%' }}>
+        {files.length === 0 && <div>no files</div>}
+        {files.map(([name, data]) => (
+          <div key={name}>
+            <b>{name}</b> ({data.length} bytes)
+            <pre style={{ margin: '2px 0 8px', background: '#fff', whiteSpace: 'pre-wrap' }}>
+              {String.fromCharCode(...data.subarray(0, 4000))}
+            </pre>
+          </div>
+        ))}
+      </div>
+    </Window>
+  );
+}
+
 export function LexFlagsWindow() {
   const s = useStore();
   const f = s.session.machine.cpu.flags;
