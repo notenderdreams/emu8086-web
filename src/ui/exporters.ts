@@ -1,3 +1,4 @@
+import { download } from './actions';
 import { tokenizeLine } from './editor/asmEditor';
 
 const COLORS: Record<string, string> = {
@@ -23,14 +24,7 @@ export function sourceToHtml(text: string, title: string): string {
 
 export function exportHtml(text: string, fileName: string): void {
   const html = sourceToHtml(text, fileName);
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName.replace(/\.[^.]*$/, '') + '.html';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(fileName.replace(/\.[^.]*$/, '') + '.html', html, 'text/html');
 }
 
 export function printSource(text: string, fileName: string): void {

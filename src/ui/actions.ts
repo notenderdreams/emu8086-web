@@ -3,6 +3,8 @@
  * Local files only: File System Access API where available (Chrome),
  * otherwise <input type=file> and downloads (Firefox).
  */
+import { isTauri } from '@tauri-apps/api/core';
+import * as desktop from './desktop';
 import { store, type WinId } from './store';
 import { EXAMPLES, TEMPLATES } from '../examples';
 import { physical } from '../cpu/memory';
@@ -21,7 +23,47 @@ type PickerWindow = Window & {
 
 let fileHandle: FileHandle | null = null;
 
+/** Desktop only: where the current file lives, so Save still writes there after a restart. */
+const PATH_KEY = 'emu8086.filePath';
+
+function setFileHandle(handle: FileHandle | null): void {
+  fileHandle = handle;
+  if (!isTauri()) return;
+  const path = (handle as { path?: string } | null)?.path;
+  if (path) localStorage.setItem(PATH_KEY, path);
+  else localStorage.removeItem(PATH_KEY);
+}
+
+export function restoreFileHandle(): void {
+  const path = localStorage.getItem(PATH_KEY);
+  if (path) fileHandle = desktop.handleFor(path);
+}
+
+/** A file dropped on the desktop window: unlike a browser File, it can be saved back. */
+export function openHandle(handle: FileHandle): void {
+  confirmDiscard(async () => {
+    try {
+      const text = await (await handle.getFile()).text();
+      setFileHandle(handle);
+      loadDocument(text, handle.name);
+    } catch (err) {
+      reportFileError(err);
+    }
+  });
+}
+
 const ASM_TYPES = [{ description: 'Assembly source', accept: { 'text/plain': ['.asm', '.txt', '.inc'] } }];
+
+/** Native dialogs on the desktop, the File System Access API in a browser. */
+function pickers(): Pick<PickerWindow, 'showOpenFilePicker' | 'showSaveFilePicker'> {
+  return isTauri() ? (desktop as unknown as PickerWindow) : (window as PickerWindow);
+}
+
+/** Cancelling a dialog is silent; a failed read or write must not be. */
+function reportFileError(err: unknown): void {
+  if (err instanceof DOMException && err.name === 'AbortError') return;
+  store.showMessage({ title: 'message', icon: 'warn', text: `file error:\n${err instanceof Error ? err.message : String(err)}` });
+}
 
 function confirmDiscard(then: () => void): void {
   if (!store.dirty) {
@@ -51,7 +93,7 @@ export function loadDocument(text: string, fileName: string): void {
 
 export function newFromTemplate(kind: keyof typeof TEMPLATES): void {
   confirmDiscard(() => {
-    fileHandle = null;
+    setFileHandle(null);
     loadDocument(TEMPLATES[kind], 'noname.asm');
   });
 }
@@ -59,22 +101,22 @@ export function newFromTemplate(kind: keyof typeof TEMPLATES): void {
 export function openExample(index: number): void {
   const ex = EXAMPLES[index];
   confirmDiscard(() => {
-    fileHandle = null;
+    setFileHandle(null);
     loadDocument(ex.source, ex.fileName);
   });
 }
 
 export function openFile(): void {
   confirmDiscard(async () => {
-    const w = window as PickerWindow;
+    const w = pickers();
     if (w.showOpenFilePicker) {
       try {
         const [h] = await w.showOpenFilePicker({ types: ASM_TYPES, multiple: false });
         const f = await h.getFile();
-        fileHandle = h;
+        setFileHandle(h);
         loadDocument(await f.text(), f.name);
-      } catch {
-        /* cancelled */
+      } catch (err) {
+        reportFileError(err);
       }
       return;
     }
@@ -84,7 +126,7 @@ export function openFile(): void {
     input.onchange = async () => {
       const f = input.files?.[0];
       if (f) {
-        fileHandle = null;
+        setFileHandle(null);
         loadDocument(await f.text(), f.name);
       }
     };
@@ -95,12 +137,16 @@ export function openFile(): void {
 export async function openDroppedFile(f: File): Promise<void> {
   const text = await f.text();
   confirmDiscard(() => {
-    fileHandle = null;
+    setFileHandle(null);
     loadDocument(text, f.name);
   });
 }
 
-function download(name: string, data: BlobPart, type = 'text/plain'): void {
+export function download(name: string, data: BlobPart, type = 'text/plain'): void {
+  if (isTauri()) {
+    void desktop.saveBytes(name, data).catch(reportFileError);
+    return;
+  }
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement('a');
   a.href = url;
@@ -113,7 +159,7 @@ function download(name: string, data: BlobPart, type = 'text/plain'): void {
 
 export async function saveFile(saveAs = false): Promise<void> {
   const text = store.currentText().replace(/\r?\n/g, '\r\n');
-  const w = window as PickerWindow;
+  const w = pickers();
   try {
     if (!saveAs && fileHandle) {
       const wr = await fileHandle.createWritable();
@@ -124,7 +170,7 @@ export async function saveFile(saveAs = false): Promise<void> {
       const wr = await h.createWritable();
       await wr.write(text);
       await wr.close();
-      fileHandle = h;
+      setFileHandle(h);
       store.fileName = h.name;
     } else {
       download(store.fileName, text);
@@ -132,8 +178,8 @@ export async function saveFile(saveAs = false): Promise<void> {
     store.dirty = false;
     store.persistDocument();
     store.emit();
-  } catch {
-    /* cancelled */
+  } catch (err) {
+    reportFileError(err);
   }
 }
 

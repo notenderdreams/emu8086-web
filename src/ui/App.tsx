@@ -26,6 +26,19 @@ const TASK_ICONS: Partial<Record<string, () => React.ReactNode>> = {
 function onGlobalKey(e: KeyboardEvent): void {
   const k = e.key;
   const fn = /^F\d+$/.test(k);
+  if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+    const key = k.toLowerCase();
+    const command = key === 's' ? () => void A.saveFile(e.shiftKey)
+      : key === 'o' && !e.shiftKey ? A.openFile
+      : null;
+    // the emulated screen keeps Ctrl+letter for the running program
+    if (command && !(e.ctrlKey && (e.target as Element).closest?.('[data-testid="screen"]'))) {
+      e.preventDefault();
+      e.stopPropagation();
+      command();
+      return;
+    }
+  }
   if (!fn) {
     if (k === 'Escape' && store.wins.message.open && store.active === 'message') store.close('message');
     return;

@@ -23,9 +23,11 @@ function bundledLicenses(): Plugin {
         const dir = findDir(name, from);
         if (!dir) throw new Error(`bundled-licenses: cannot find package ${name}`);
         const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-        const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(f));
-        if (!file) throw new Error(`bundled-licenses: ${name} has no LICENSE file`);
-        seen.set(name, { version: pkg.version, license: pkg.license, text: readFileSync(join(dir, file), 'utf8').trim() });
+        // dual-licensed packages ship one file per licence (LICENSE-MIT, ...) or only an SPDX declaration
+        const files = readdirSync(dir).filter((f) => /^(licen[cs]e|copying)([-_.][\w.-]+)?$/i.test(f)).sort();
+        if (!files.length) throw new Error(`bundled-licenses: ${name} has no LICENSE file`);
+        const text = files.map((f) => readFileSync(join(dir, f), 'utf8').trim()).join('\n\n');
+        seen.set(name, { version: pkg.version, license: pkg.license, text });
         for (const dep of Object.keys(pkg.dependencies ?? {})) visit(dep, dir);
       };
       const own = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));

@@ -1,13 +1,31 @@
 use tauri::{webview::NewWindowResponse, WebviewWindowBuilder};
 
+#[cfg(all(feature = "mcp", not(debug_assertions)))]
+compile_error!("the `mcp` feature must not be built in release");
+
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        // remembers which files the user picked, so they stay writable after a restart
+        .plugin(tauri_plugin_persisted_scope::init())
+        // also sends external links to the system browser
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            #[cfg(feature = "mcp")]
+            {
+                use tauri::Manager;
+                app.handle().plugin(
+                    tauri_plugin_mcp_bridge::Builder::new()
+                        .bind_address("127.0.0.1")
+                        .build(),
+                )?;
+                app.add_capability(include_str!("../mcp-capability.json"))?;
+            }
             // Built here rather than from the config so the webview can allow
-            // the help window (window.open) and file saves (<a download>).
+            // the help window (window.open).
             WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
                 .on_new_window(|_, _| NewWindowResponse::Allow)
-                .on_download(|_, _| true)
                 .build()?;
             Ok(())
         })

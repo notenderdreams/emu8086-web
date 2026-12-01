@@ -248,7 +248,8 @@ export class AppStore {
       this.wins[id] = { ...g, id, z: 1, open: id === 'editor', minimized: false, maximized: false };
     }
     this.wins.editor.z = this.zTop;
-    const doc = loadJson<{ text: string; fileName: string }>(DOC_KEY);
+    const doc = loadJson<{ text: string; fileName: string; dirty?: boolean }>(DOC_KEY);
+    this.dirty = doc?.dirty ?? false;
     this.initialText = doc?.text ?? DEFAULT_SOURCE;
     this.fileName = doc?.fileName ?? 'noname.asm';
     const st = loadJson<Partial<Settings>>(SETTINGS_KEY) ?? {};
@@ -408,7 +409,7 @@ export class AppStore {
   }
 
   persistDocument(): void {
-    saveJson(DOC_KEY, { text: this.currentText(), fileName: this.fileName });
+    saveJson(DOC_KEY, { text: this.currentText(), fileName: this.fileName, dirty: this.dirty });
   }
 
   saveSettings(): void {

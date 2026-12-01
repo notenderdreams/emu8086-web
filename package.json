@@ -6,7 +6,7 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "tauri dev --features mcp --config src-tauri/tauri.mcp.conf.json",
     "build": "tauri build",
     "tauri": "tauri",
     "vite:dev": "vite --port 5173 --strictPort",
@@ -24,6 +24,9 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

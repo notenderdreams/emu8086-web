@@ -15,8 +15,7 @@
         "create": false,
         "title": "emu8086",
         "width": 1280,
-        "height": 800,
-        "dragDropEnabled": false
+        "height": 800
       }
     ],
     "security": {

@@ -1,0 +1,135 @@
+/**
+ * Tauri integration: native file dialogs, the virtual disk as a real folder,
+ * the window title and the unsaved-changes guard. Every caller checks isTauri()
+ * first, so the plain Vite build keeps using the browser APIs.
+ */
+import { appDataDir, join } from '@tauri-apps/api/path';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { message, open, save } from '@tauri-apps/plugin-dialog';
+import { mkdir, readDir, readFile, readTextFile, remove, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { store } from './store';
+
+const baseName = (path: string) => path.split(/[\\/]/).pop()!;
+const cancelled = () => new DOMException('cancelled', 'AbortError');
+const SOURCE_FILTERS = [{ name: 'Assembly source', extensions: ['asm', 'inc', 'txt'] }];
+
+/** A path from a native dialog, shaped like a File System Access API handle. */
+export function handleFor(path: string) {
+  const name = baseName(path);
+  return {
+    name,
+    path,
+    getFile: async () => new File([await readTextFile(path)], name),
+    createWritable: async () => ({
+      write: (data: BlobPart) => writeTextFile(path, String(data)),
+      close: async () => {},
+    }),
+  };
+}
+
+export async function showOpenFilePicker() {
+  const path = await open({ multiple: false, filters: SOURCE_FILTERS });
+  if (!path) throw cancelled();
+  return [handleFor(path)];
+}
+
+export async function showSaveFilePicker(o: { suggestedName: string }) {
+  const path = await save({ defaultPath: o.suggestedName, filters: SOURCE_FILTERS });
+  if (!path) throw cancelled();
+  return handleFor(path);
+}
+
+/** "Save as" for generated files (executables, HTML export). */
+export async function saveBytes(name: string, data: BlobPart): Promise<void> {
+  const path = await save({ defaultPath: name });
+  if (path) await writeFile(path, new Uint8Array(await new Blob([data]).arrayBuffer()));
+}
+
+/**
+ * DOS names come from the running program, so they are escaped into a single
+ * flat file name: no separators, no "." or "..", nothing Windows rejects.
+ */
+export const hostName = (dosName: string) =>
+  encodeURIComponent(dosName).replace(/\*/g, '%2A').replace(/^\./, '%2E');
+
+function dosName(host: string): string {
+  try {
+    return decodeURIComponent(host).toUpperCase();
+  } catch {
+    return host.toUpperCase();
+  }
+}
+
+/** Loads the virtual disk from <app data>/vdrive and writes later changes back. */
+async function mountDisk(): Promise<void> {
+  const dir = await join(await appDataDir(), 'vdrive');
+  await mkdir(dir, { recursive: true });
+  const files = new Map<string, Uint8Array>();
+  const hosts = new Map<string, string>(); // DOS name -> file name on the host
+  for (const e of await readDir(dir)) {
+    if (!e.isFile || e.name.startsWith('.')) continue;
+    files.set(dosName(e.name), await readFile(await join(dir, e.name)));
+    hosts.set(dosName(e.name), e.name);
+  }
+  const env = store.session.machine.env;
+  env.state = { ...env.state, files };
+
+  let synced: ReadonlyMap<string, Uint8Array> = files;
+  let queue = Promise.resolve();
+  const sync = () => {
+    const next = env.state.files;
+    if (next === synced) return;
+    const prev = synced;
+    synced = next;
+    queue = queue
+      .then(async () => {
+        for (const [name, data] of next) {
+          if (prev.get(name) === data) continue;
+          const host = hosts.get(name) ?? hostName(name);
+          hosts.set(name, host);
+          await writeFile(await join(dir, host), data);
+        }
+        for (const name of prev.keys()) {
+          if (next.has(name)) continue;
+          await remove(await join(dir, hosts.get(name) ?? hostName(name)));
+          hosts.delete(name);
+        }
+      })
+      .catch((err) => store.session.machine.addLog(`virtual disk: ${err}`));
+  };
+  store.session.subscribe(sync);
+}
+
+/** What the window needs from the editor commands; passed in to avoid an import cycle. */
+interface Commands {
+  openHandle(handle: ReturnType<typeof handleFor>): void;
+  save(): Promise<void>;
+}
+
+async function bindWindow(commands: Commands): Promise<void> {
+  const win = getCurrentWindow();
+  let title = '';
+  const retitle = () => {
+    const next = `${store.dirty ? '* ' : ''}${store.fileName} - emu8086`;
+    if (next !== title) void win.setTitle((title = next));
+  };
+  store.subscribe(retitle);
+  retitle();
+  await win.onCloseRequested(async (event) => {
+    store.persistDocument();
+    if (!store.dirty) return;
+    const buttons = { yes: 'Save', no: "Don't save", cancel: 'Cancel' };
+    const choice = await message(`Save changes to ${store.fileName}?`, { title: 'emu8086', kind: 'warning', buttons });
+    if (choice === buttons.no) return;
+    if (choice === buttons.yes) await commands.save();
+    // still dirty: cancelled, or the save was abandoned or failed
+    if (store.dirty) event.preventDefault();
+  });
+  await win.onDragDropEvent(({ payload }) => {
+    if (payload.type === 'drop' && payload.paths[0]) commands.openHandle(handleFor(payload.paths[0]));
+  });
+}
+
+export async function initDesktop(commands: Commands): Promise<void> {
+  await Promise.all([mountDisk(), bindWindow(commands)]);
+}
