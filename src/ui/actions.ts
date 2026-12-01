@@ -44,8 +44,7 @@ export function openHandle(handle: FileHandle): void {
   confirmDiscard(async () => {
     try {
       const text = await (await handle.getFile()).text();
-      setFileHandle(handle);
-      loadDocument(text, handle.name);
+      loadDocument(text, handle.name, handle);
     } catch (err) {
       reportFileError(err);
     }
@@ -57,13 +56,12 @@ export async function discardChanges(): Promise<void> {
   if (fileHandle) {
     try {
       const text = await (await fileHandle.getFile()).text();
-      loadDocument(text, fileHandle.name);
+      loadDocument(text, fileHandle.name, fileHandle);
       return;
     } catch {
       /* the file is gone or unreadable: start empty */
     }
   }
-  setFileHandle(null);
   loadDocument(TEMPLATES.com, 'noname.asm');
 }
 
@@ -96,7 +94,9 @@ function confirmDiscard(then: () => void): void {
   });
 }
 
-export function loadDocument(text: string, fileName: string): void {
+/** Replaces the editor contents. Without a handle, Save asks where to write. */
+export function loadDocument(text: string, fileName: string, handle: FileHandle | null = null): void {
+  setFileHandle(handle);
   store.editor?.setText(text);
   store.fileName = fileName;
   store.dirty = false;
@@ -108,7 +108,6 @@ export function loadDocument(text: string, fileName: string): void {
 
 export function newFromTemplate(kind: keyof typeof TEMPLATES): void {
   confirmDiscard(() => {
-    setFileHandle(null);
     loadDocument(TEMPLATES[kind], 'noname.asm');
   });
 }
@@ -116,7 +115,6 @@ export function newFromTemplate(kind: keyof typeof TEMPLATES): void {
 export function openExample(index: number): void {
   const ex = EXAMPLES[index];
   confirmDiscard(() => {
-    setFileHandle(null);
     loadDocument(ex.source, ex.fileName);
   });
 }
@@ -128,8 +126,7 @@ export function openFile(): void {
       try {
         const [h] = await w.showOpenFilePicker({ types: ASM_TYPES, multiple: false });
         const f = await h.getFile();
-        setFileHandle(h);
-        loadDocument(await f.text(), f.name);
+        loadDocument(await f.text(), f.name, h);
       } catch (err) {
         reportFileError(err);
       }
@@ -141,7 +138,6 @@ export function openFile(): void {
     input.onchange = async () => {
       const f = input.files?.[0];
       if (f) {
-        setFileHandle(null);
         loadDocument(await f.text(), f.name);
       }
     };
@@ -152,7 +148,6 @@ export function openFile(): void {
 export async function openDroppedFile(f: File): Promise<void> {
   const text = await f.text();
   confirmDiscard(() => {
-    setFileHandle(null);
     loadDocument(text, f.name);
   });
 }

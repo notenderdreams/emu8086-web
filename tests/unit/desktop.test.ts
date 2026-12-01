@@ -20,7 +20,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   remove: async () => {}, writeFile: () => tauri.write(), writeTextFile: async () => {},
 }));
 
-import { discardChanges, openHandle } from '../../src/ui/actions';
+import { discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
 import { initDesktop } from '../../src/ui/desktop';
 import { store } from '../../src/ui/store';
 
@@ -68,5 +68,18 @@ describe('closing the window', () => {
     expect(closed).toBe(false);
     finish();
     await closing;
+  });
+});
+
+describe('loading a source without a file handle', () => {
+  it('does not let Save write over the previously opened file', async () => {
+    const previous = handle('old.asm', 'old');
+    await open(previous);
+    // the emulator "Load" button takes this path
+    loadDocument('new', 'new.asm');
+    vi.stubGlobal('window', {});
+    await saveFile();
+    vi.unstubAllGlobals();
+    expect(previous.createWritable).not.toHaveBeenCalled();
   });
 });
