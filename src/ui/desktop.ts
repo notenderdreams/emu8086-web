@@ -83,21 +83,26 @@ async function mountDisk(): Promise<void> {
     if (next === synced) return;
     const prev = synced;
     synced = next;
-    queue = queue
-      .then(async () => {
-        for (const [name, data] of next) {
-          if (prev.get(name) === data) continue;
+    // one failure must not drop the other changes
+    const attempt = (change: () => Promise<void>) =>
+      change().catch((err) => store.session.machine.addLog(`virtual disk: ${err}`));
+    queue = queue.then(async () => {
+      for (const [name, data] of next) {
+        if (prev.get(name) === data) continue;
+        await attempt(async () => {
           const host = hosts.get(name) ?? hostName(name);
           hosts.set(name, host);
           await writeFile(await join(dir, host), data);
-        }
-        for (const name of prev.keys()) {
-          if (next.has(name)) continue;
+        });
+      }
+      for (const name of prev.keys()) {
+        if (next.has(name)) continue;
+        await attempt(async () => {
           await remove(await join(dir, hosts.get(name) ?? hostName(name)));
           hosts.delete(name);
-        }
-      })
-      .catch((err) => store.session.machine.addLog(`virtual disk: ${err}`));
+        });
+      }
+    });
   };
   store.session.subscribe(sync);
 }

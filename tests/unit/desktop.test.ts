@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 const tauri = vi.hoisted(() => ({
   close: null as null | ((e: { preventDefault(): void }) => Promise<void>),
   choice: '',
-  write: async () => {},
+  write: async (_path: string) => {},
 }));
 
 vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => '/data', join: async (...p: string[]) => p.join('/') }));
@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('@tauri-apps/plugin-dialog', () => ({ message: async () => tauri.choice, open: async () => null, save: async () => null }));
 vi.mock('@tauri-apps/plugin-fs', () => ({
   mkdir: async () => {}, readDir: async () => [], readFile: async () => new Uint8Array(), readTextFile: async () => '',
-  remove: async () => {}, writeFile: () => tauri.write(), writeTextFile: async () => {},
+  remove: async () => {}, writeFile: (path: string) => tauri.write(path), writeTextFile: async () => {},
 }));
 
 import { discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
@@ -68,6 +68,20 @@ describe('closing the window', () => {
     expect(closed).toBe(false);
     finish();
     await closing;
+  });
+
+  it('keeps writing the other files when one write fails', async () => {
+    const written: string[] = [];
+    tauri.write = async (path) => {
+      if (path.endsWith('BAD')) throw new Error('disk full');
+      written.push(path);
+    };
+    const env = store.session.machine.env;
+    env.state = { ...env.state, files: new Map([['BAD', new Uint8Array(1)], ['GOOD', new Uint8Array(1)]]) };
+    store.session.reset();
+    store.dirty = false;
+    await tauri.close!({ preventDefault() {} });
+    expect(written).toEqual(['/data/vdrive/GOOD']);
   });
 });
 
