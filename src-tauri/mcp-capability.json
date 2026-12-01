@@ -1,0 +1,9 @@
+{
+  "identifier": "mcp",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "mcp-bridge:default"
+  ]
+}

@@ -15,4 +15,7 @@ add features: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - Do not change `LICENSE`, copyright lines or third-party notices' terms. The licence forbids public hosting and
   redistribution without permission: do not deploy or publish.
 - Never ship the `mcp` feature in a release build.
+- Tauri MCP bridge: dev only. `bun run dev` enables it on `127.0.0.1:9223`; connect with `driver_session`. The
+  plugin stays pinned to `=0.12.0` (newer versions do not resolve with tauri 2.13), so the version warning on
+  connect is expected.
 - Check `git status` first: other sessions may be editing this folder. Commit only your own files.
