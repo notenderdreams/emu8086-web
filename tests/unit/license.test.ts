@@ -16,7 +16,6 @@ describe('project licence', () => {
 
   it('points package metadata and the README to the custom licence', () => {
     expect(JSON.parse(read('package.json')).license).toBe('SEE LICENSE IN LICENSE');
-    expect(JSON.parse(read('package-lock.json')).packages[''].license).toBe('SEE LICENSE IN LICENSE');
     expect(read('README.md')).toContain(name);
     expect(read('README.md')).toMatch(/## License[\s\S]*\[LICENSE\]\(LICENSE\)/);
   });

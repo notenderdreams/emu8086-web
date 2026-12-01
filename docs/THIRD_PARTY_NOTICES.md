@@ -68,6 +68,6 @@ the [build notices](https://emu8086.sergiulefter.com/LICENSES.txt).
 | vite, @vitejs/plugin-react, vitest, tsx | MIT |
 | typescript, @playwright/test (and Playwright browsers) | Apache-2.0 |
 | @types/react, @types/react-dom, @types/node | MIT |
-| **SingleStepTests/8088** v2 test data (Daniel Balsom), downloaded on demand to `.cache/` by `npm run test:conformance`, revision `aea84484abc79d09639d855b7b0ab32bc9e4dbeb`; not committed | MIT |
+| **SingleStepTests/8088** v2 test data (Daniel Balsom), downloaded on demand to `.cache/` by `bun run test:conformance`, revision `aea84484abc79d09639d855b7b0ab32bc9e4dbeb`; not committed | MIT |
 
-`npm ls --omit=dev --all` lists the exact installed versions; `package-lock.json` pins them.
+`bun pm ls --all` lists the installed versions; `bun.lock` pins them.

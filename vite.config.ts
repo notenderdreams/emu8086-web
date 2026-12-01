@@ -136,7 +136,7 @@ const APP_VERSION = JSON.parse(readFileSync(join(process.cwd(), 'package.json'),
 export default defineConfig(({ command }) => ({
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   // Production builds use relative URLs so the same dist/ works at any path,
-  // e.g. Cloudflare static hosting or `npm run preview`.
+  // e.g. Cloudflare static hosting or `bun run preview`.
   base: command === 'build' ? './' : '/',
   plugins: [react(), bundledLicenses(), documentationCredits(), staticPageIndexes()],
   server: { port: 5173, strictPort: false },

@@ -147,21 +147,23 @@ See [docs/KNOWN_UI_DIFFERENCES.md](docs/KNOWN_UI_DIFFERENCES.md).
 
 ## Run it locally
 
-Requirements: **Node.js 22.12 or newer** and npm. Node 22 LTS was used for testing.
+Requirements: **Node.js 22.12 or newer** and [Bun](https://bun.sh). Node 22 LTS was used for testing.
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open **http://localhost:5173** in Firefox or Chrome. The local version needs no network access after
-`npm install`.
+`bun install`.
 
 To serve the optimised build instead:
 
 ```bash
-npm run build
-npm run preview        # http://localhost:4173
+bun run build
+bun run preview        # http://localhost:4173
+bun run tauri dev      # desktop app (needs Rust)
+bun run tauri build    # native installer in src-tauri/target/release/bundle/
 ```
 
 ## Deployment
@@ -173,9 +175,9 @@ The official app is hosted on Cloudflare Workers at **https://emu8086.sergiuleft
 `wrangler.jsonc` serves `dist/` and attaches the custom domain with managed DNS and HTTPS.
 
 ```bash
-npx wrangler login
-npm run deploy:check    # tests, type check, build, SEO validation and deployment dry run
-npm run deploy          # the same checks, then publish to Cloudflare
+bunx wrangler login
+bun run deploy:check    # tests, type check, build, SEO validation and deployment dry run
+bun run deploy          # the same checks, then publish to Cloudflare
 ```
 
 For automatic deployments, connect `sergiulefter/emu8086-web` under the `emu8086` Worker's
@@ -183,8 +185,8 @@ For automatic deployments, connect `sergiulefter/emu8086-web` under the `emu8086
 
 - Production branch: `main`
 - Root directory: `/`
-- Build command: `npm run build:cloudflare`
-- Deploy command: `npx wrangler deploy`
+- Build command: `bun run build:cloudflare`
+- Deploy command: `bunx wrangler deploy`
 - Node.js version: read automatically from `.node-version` (also used by GitHub CI)
 
 Once connected, direct pushes and PR merges into `main` deploy automatically. The build command runs
@@ -210,12 +212,12 @@ same way as Cloudflare hosting.
 ## Tests
 
 ```bash
-npm test                 # unit + integration tests (Vitest): assembler, CPU, DOS, acceptance T001–T010, SEO files
-npx playwright install chromium firefox   # once, downloads browsers for the UI tests
-npm run test:e2e         # browser tests in Chromium and Firefox (starts its own dev server)
-npm run check:seo        # checks the production build in dist/ (run after npm run build)
-npm run test:conformance # optional: downloads ~730 MB of hardware-captured 8088 tests and runs them all
-npm run typecheck
+bun run test                 # unit + integration tests (Vitest): assembler, CPU, DOS, acceptance T001–T010, SEO files
+bunx playwright install chromium firefox   # once, downloads browsers for the UI tests
+bun run test:e2e         # browser tests in Chromium and Firefox (starts its own dev server)
+bun run check:seo        # checks the production build in dist/ (run after bun run build)
+bun run test:conformance # optional: downloads ~730 MB of hardware-captured 8088 tests and runs them all
+bun run typecheck
 ```
 
 [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) lists the latest results.

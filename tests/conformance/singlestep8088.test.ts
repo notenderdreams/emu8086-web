@@ -1,6 +1,6 @@
 /**
  * Hardware-captured conformance tests (SingleStepTests/8088 v2, MIT licence).
- * Opt-in: `npm run test:conformance` (downloads ~730 MB into .cache/).
+ * Opt-in: `bun run test:conformance` (downloads ~730 MB into .cache/).
  * CONFORMANCE_LIMIT=n limits tests per opcode file (default 0 = all tests).
  */
 import { describe, expect, it } from 'vitest';

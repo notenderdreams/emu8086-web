@@ -1,6 +1,6 @@
 /**
  * Search-engine metadata, crawler files, branding and documentation links.
- * The production build is checked separately by scripts/check-seo.mjs (npm run check:seo).
+ * The production build is checked separately by scripts/check-seo.mjs (bun run check:seo).
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

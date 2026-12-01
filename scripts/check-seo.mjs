@@ -1,4 +1,4 @@
-// Checks the production build in dist/ (run after `npm run build`):
+// Checks the production build in dist/ (run after `bun run build`):
 // metadata and JSON-LD survived the build, every local asset reference is
 // relative (keeps the build portable between hosts) and exists,
 // and the crawler / social files were copied. Exits non-zero on any problem.
@@ -11,7 +11,7 @@ const problems = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
 
 if (!existsSync(join(dist, 'index.html'))) {
-  console.error('dist/index.html not found: run `npm run build` first');
+  console.error('dist/index.html not found: run `bun run build` first');
   process.exit(1);
 }
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

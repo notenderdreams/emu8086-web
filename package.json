@@ -15,10 +15,11 @@
     "test:e2e": "playwright test",
     "test:conformance": "node scripts/fetch-conformance.mjs && CONFORMANCE=1 vitest run tests/conformance",
     "check:seo": "node scripts/check-seo.mjs",
-    "build:cloudflare": "npm test && npm run build && npm run check:seo",
-    "preview:cloudflare": "npm run build && wrangler dev",
-    "deploy:check": "npm run build:cloudflare && wrangler deploy --dry-run",
-    "deploy": "npm run build:cloudflare && wrangler deploy"
+    "build:cloudflare": "bun run test && bun run build && bun run check:seo",
+    "preview:cloudflare": "bun run build && wrangler dev",
+    "deploy:check": "bun run build:cloudflare && wrangler deploy --dry-run",
+    "tauri": "tauri",
+    "deploy": "bun run build:cloudflare && wrangler deploy"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

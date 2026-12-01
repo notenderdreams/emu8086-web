@@ -1,5 +1,5 @@
 // Downloads the SingleStepTests/8088 v2 suite (MIT, ~730 MB) into .cache/ for
-// `npm run test:conformance`. Skips files that are already present.
+// `bun run test:conformance`. Skips files that are already present.
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

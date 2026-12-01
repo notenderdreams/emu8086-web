@@ -13,7 +13,7 @@ this subdomain. This guide does not claim that the emulator itself has been subm
 - The HTML contains a real text description of the app before JavaScript runs, so crawlers that do not
   execute JavaScript still see what the page is.
 - `https://emu8086.sergiulefter.com/sitemap.xml` lists the one canonical page.
-- `npm run build:cloudflare` runs tests, builds the app and runs `npm run check:seo` before publishing.
+- `bun run build:cloudflare` runs tests, builds the app and runs `bun run check:seo` before publishing.
 
 ## Cloudflare hosting
 - Crawlers read `https://emu8086.sergiulefter.com/robots.txt`; it allows crawling and names the sitemap.
