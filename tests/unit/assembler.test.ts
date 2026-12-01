@@ -212,7 +212,7 @@ describe('8086 rules and EMU8086 conveniences', () => {
   });
 
   it('unsupported directives produce honest diagnostics', () => {
-    expect(errorsOf('.model small')[0].message).toMatch(/not supported/);
+    expect(errorsOf('data segment')[0].message).toMatch(/not supported/);
     expect(errorsOf("include 'other.inc'")[0].message).toMatch(/cannot open include file: other\.inc/);
   });
 

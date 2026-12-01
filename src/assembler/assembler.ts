@@ -17,6 +17,7 @@ import {
 import {
   AsmError, type AssembleResult, type Diagnostic, type MemoryPreset, type OutputType, type SourceMapEntry, type SymbolInfo,
 } from './types';
+import { COM_LOAD_SEGMENT } from '../dos/environment';
 
 // ------------------------------------------------------------ statements
 
@@ -67,14 +68,15 @@ interface Val {
 }
 
 const DATA_DIRECTIVES: Record<string, number> = { DB: 1, DW: 2, DD: 4 };
+/**
+ * .MODEL SMALL style programs are laid out like a COM program: code and data share the one segment at the load
+ * address, so @DATA and @CODE are that segment and the END label chooses where execution starts.
+ */
+const SIMPLIFIED_SEGMENT_DIRECTIVES = new Set(['.MODEL', '.STACK', '.DATA', '.CODE']);
 const IGNORED_DIRECTIVES = new Set(['NAME', 'TITLE', 'PAGE', 'ASSUME', '.8086', '.186', 'SUBTTL', '.LIST', '.NOLIST']);
 const UNSUPPORTED_DIRECTIVES: Record<string, string> = {
   SEGMENT: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
   ENDS: 'SEGMENT/ENDS (EXE programs) are not supported yet; write a COM program starting with ORG 100h',
-  '.MODEL': 'simplified segment directives (.MODEL/.DATA/.CODE/.STACK) are not supported yet; write a COM program starting with ORG 100h',
-  '.DATA': 'simplified segment directives (.MODEL/.DATA/.CODE/.STACK) are not supported yet; write a COM program starting with ORG 100h',
-  '.CODE': 'simplified segment directives (.MODEL/.DATA/.CODE/.STACK) are not supported yet; write a COM program starting with ORG 100h',
-  '.STACK': 'simplified segment directives (.MODEL/.DATA/.CODE/.STACK) are not supported yet; write a COM program starting with ORG 100h',
   '.STARTUP': '.STARTUP is not supported yet',
   '.EXIT': '.EXIT is not supported yet; use MOV AX, 4C00h / INT 21h',
   LABEL: 'the LABEL directive is not supported; use "name:" or a DB/DW variable',
@@ -150,6 +152,7 @@ class Assembler {
   private outputType: OutputType | null = null;
   private outputTypeLine = 0;
   private sawOrg100 = false;
+  private simplified = false;
   private endLabel: { expr: Expr; line: number; col: number } | null = null;
   private final = false;
   private here = 0;
@@ -378,6 +381,11 @@ class Assembler {
     const first = toks[k];
     if (first.kind !== 'ident') throw new AsmError(`instruction or directive expected, found '${first.text}'`, line, first.col, first.text.length);
 
+    if (SIMPLIFIED_SEGMENT_DIRECTIVES.has(first.upper)) {
+      this.simplified = true;
+      return false;
+    }
+
     // `name <directive> ...`
     const second = toks[k + 1];
     if (second && (second.kind === 'ident' || (second.kind === 'punct' && second.text === '='))) {
@@ -547,6 +555,9 @@ class Assembler {
         const dollar = /^\$(\d+)$/.exec(e.name);
         if (dollar && !this.syms.has(e.name)) return { v: this.here + parseInt(dollar[1], 10), known: true, reloc: false };
         const s = this.syms.get(e.name);
+        if (!s && this.simplified && (e.name === '@DATA' || e.name === '@CODE')) {
+          return { v: COM_LOAD_SEGMENT, known: true, reloc: false };
+        }
         if (!s) {
           if (this.final) {
             const hexHint = /^[A-F][0-9A-F_]*H$/.test(e.name)
@@ -635,11 +646,11 @@ class Assembler {
     });
 
     // Output type
-    let outputType: OutputType = this.outputType ?? (this.sawOrg100 ? 'com' : 'bin');
+    let outputType: OutputType = this.outputType ?? (this.sawOrg100 || this.simplified ? 'com' : 'bin');
     if (outputType === 'com' && this.memoryDirective) {
       this.diags.push({ severity: 'error', message: '#MEM is supported only for BIN/boot programs; use #make_bin#', ...this.memoryDirective });
     }
-    if (this.outputType === 'com' && !this.sawOrg100) {
+    if (this.outputType === 'com' && !this.sawOrg100 && !this.simplified) {
       this.diags.push({ severity: 'error', message: 'COM file not built, aborted - ORG 100h not found!', line: this.outputTypeLine || 1, col: 1, length: 1 });
     }
     let start = Infinity;
@@ -665,7 +676,7 @@ class Assembler {
       try {
         const v = this.evaluate(this.endLabel.expr, this.endLabel.line);
         entry = v.v & 0xffff;
-        if (outputType === 'com' && entry !== 0x100) {
+        if (outputType === 'com' && entry !== 0x100 && !this.simplified) {
           throw new AsmError('wrong entry point! COM programs must start at offset 100h (END label must be the first instruction)', this.endLabel.line, this.endLabel.col);
         }
       } catch (e) {
@@ -700,7 +711,7 @@ class Assembler {
   }
 
   private runPass(emit?: (st: Stmt, bytes: number[]) => void): void {
-    let lc = 0;
+    let lc = this.simplified ? 0x100 : 0;
     for (const st of this.stmts) {
       st.address = lc;
       this.here = lc;

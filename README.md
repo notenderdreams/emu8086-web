@@ -59,7 +59,7 @@ emu8086-web is an independent re-creation of the EMU8086 *workflow* and is not a
 - The disassembly, the memory list and the debugger windows follow EMU8086's formats.
 
 **Not supported yet:**
-- EXE-style programs (`.model`, `.data`, `.code`, segments)
+- EXE files and `SEGMENT`/`ENDS` (`.model`, `.data`, `.code` programs run as one 64 KB segment)
 - graphics video modes
 - file, disk and mouse services
 - EMU8086's virtual devices
