@@ -74,7 +74,7 @@ const DATA_DIRECTIVES: Record<string, number> = { DB: 1, DW: 2, DD: 4 };
  */
 const SIMPLIFIED_SEGMENT_DIRECTIVES = new Set(['.MODEL', '.STACK', '.DATA', '.CODE']);
 /** #start=name# programs that have a built-in device window. */
-const DEVICES: Record<string, AssembleResult['device']> = { 'traffic_lights.exe': 'traffic-lights', 'led_display.exe': 'led', 'printer.exe': 'printer', 'thermometer.exe': 'thermometer' };
+const DEVICES: Record<string, AssembleResult['device']> = { 'traffic_lights.exe': 'traffic-lights', 'led_display.exe': 'led', 'printer.exe': 'printer', 'thermometer.exe': 'thermometer', 'simple.exe': 'simple' };
 const IGNORED_DIRECTIVES = new Set(['NAME', 'TITLE', 'PAGE', 'ASSUME', '.8086', '.186', 'SUBTTL', '.LIST', '.NOLIST']);
 const UNSUPPORTED_DIRECTIVES: Record<string, string> = {
   LABEL: 'the LABEL directive is not supported; use "name:" or a DB/DW variable',

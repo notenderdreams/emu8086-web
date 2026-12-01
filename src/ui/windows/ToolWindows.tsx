@@ -373,6 +373,34 @@ export function ThermometerWindow() {
   );
 }
 
+export function SimpleIoWindow() {
+  const s = useStore();
+  const m = s.session.machine;
+  const field = (label: string, key: 'simpleByte' | 'simpleWord', max: number) => (
+    <label style={{ display: 'block' }}>
+      {label}{' '}
+      <input
+        type="number"
+        min={0}
+        max={max}
+        value={m[key]}
+        onChange={(e) => {
+          m[key] = Number(e.target.value) & max;
+          store.emit();
+        }}
+      />
+    </label>
+  );
+  return (
+    <Window id="simple" title="simple I/O" icon={<Icons.appTool />} tool resizable={false}>
+      <div className="dlg" data-testid="simple">
+        {field('byte, port 110', 'simpleByte', 0xff)}
+        {field('word, port 112', 'simpleWord', 0xffff)}
+      </div>
+    </Window>
+  );
+}
+
 export function LexFlagsWindow() {
   const s = useStore();
   const f = s.session.machine.cpu.flags;

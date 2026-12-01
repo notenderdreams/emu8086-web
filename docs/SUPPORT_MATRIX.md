@@ -102,4 +102,6 @@ Printer on port 130: prints the byte written (BS erases, LF new line, BEL and CR
 
 Thermometer: temperature (signed byte) on port 125, heater on port 127 (1 on, 0 off). While its window is open it changes by one degree per second; it starts at 15. These rates are this project's choice, not measured from EMU8086.
 
+Simple I/O panel: a byte on port 110 and a word on port 112, editable in its window and by `OUT`.
+
 On other ports `IN` returns 0 and `OUT` is ignored; both are logged in the debug window ("no device attached").

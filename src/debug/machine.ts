@@ -33,6 +33,8 @@ interface HistoryEntry {
   printout: string;
   temperature: number;
   heaterOn: boolean;
+  simpleByte: number;
+  simpleWord: number;
 }
 
 /** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
@@ -122,6 +124,9 @@ export class Machine {
   /** Thermometer device: temperature on port 125, heater switch on port 127. */
   temperature = 15;
   heaterOn = false;
+  /** Simple test panel: a byte on port 110 and a word on port 112, set by the user or the program. */
+  simpleByte = 0;
+  simpleWord = 0;
 
   constructor() {
     this.cpu.allow186 = true;
@@ -129,6 +134,8 @@ export class Machine {
     this.env.log = (line) => this.addLog(line);
     this.cpu.ports = {
       input: (port, word) => {
+        if (port === 110 && !word) return this.simpleByte;
+        if (port === 112 && word) return this.simpleWord;
         if (port === 125) return this.temperature & 0xff;
         if (port === 130) return 0; // always ready
         if (port === 4) return word ? this.trafficLights : this.trafficLights & 0xff;
@@ -138,6 +145,8 @@ export class Machine {
         return 0;
       },
       output: (port, value, word) => {
+        if (port === 110 && !word) { this.simpleByte = value; return; }
+        if (port === 112 && word) { this.simpleWord = value; return; }
         if (port === 127) { this.heaterOn = (value & 1) === 1; return; }
         if (port === 130) { this.print(value & 0xff); return; }
         if (port === 199) { this.ledDisplay = word ? (value << 16) >> 16 : value; return; }
@@ -198,6 +207,8 @@ export class Machine {
     this.printout = '';
     this.temperature = 15;
     this.heaterOn = false;
+    this.simpleByte = 0;
+    this.simpleWord = 0;
     this.history = new HistoryRing(this.history.capacity);
     this.log.length = 0;
     const p = this.program;
@@ -256,6 +267,8 @@ export class Machine {
       printout: this.printout,
       temperature: this.temperature,
       heaterOn: this.heaterOn,
+      simpleByte: this.simpleByte,
+      simpleWord: this.simpleWord,
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -342,6 +355,8 @@ export class Machine {
     this.printout = e.printout;
     this.temperature = e.temperature;
     this.heaterOn = e.heaterOn;
+    this.simpleByte = e.simpleByte;
+    this.simpleWord = e.simpleWord;
     this.revision++;
     return true;
   }
