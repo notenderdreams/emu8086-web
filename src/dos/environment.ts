@@ -79,6 +79,9 @@ export interface FileHandle {
 }
 
 const MAX_FILE_SIZE = 1 << 20;
+/** Handles 5-19; 0-4 are the standard DOS devices. */
+const FIRST_HANDLE = 5;
+const MAX_HANDLES = 15;
 // DOS error codes returned in AX with CF set.
 const FILE_NOT_FOUND = 2;
 const TOO_MANY_OPEN = 4;
@@ -577,9 +580,9 @@ export class DosEnvironment {
       this.state = { ...this.state, handles: next };
     };
     const open = (name: string, mode: number) => {
-      let id = 5; // 0-4 are the standard DOS devices
+      if (handles.size >= MAX_HANDLES) return fail(TOO_MANY_OPEN);
+      let id = FIRST_HANDLE;
       while (handles.has(id)) id++;
-      if (id >= 20) return fail(TOO_MANY_OPEN);
       setHandle(id, { name, position: 0, mode });
       done(id);
     };
@@ -588,6 +591,8 @@ export class DosEnvironment {
       const name = pathName();
       if (ah === 0x3c) {
         if (!name) return fail(ACCESS_DENIED);
+        // checked first: a call that fails must not empty an existing file
+        if (handles.size >= MAX_HANDLES) return fail(TOO_MANY_OPEN);
         setFile(name, new Uint8Array(0));
         return open(name, 2);
       }

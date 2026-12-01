@@ -64,3 +64,31 @@ describe('INT 21h file services', () => {
     expect(file(m)).toHaveLength(5);
   });
 });
+
+describe('INT 21h/3Ch with every handle in use', () => {
+  it('fails without emptying the existing file', () => {
+    const result = assemble(`org 100h
+    mov di, 15
+again:
+    mov ah, 3Dh
+    mov al, 0
+    lea dx, fname
+    int 21h
+    dec di
+    jnz again
+    mov ah, 3Ch
+    mov cx, 0
+    lea dx, fname
+    int 21h
+    ret
+fname db 'keep.txt', 0`);
+    expect(result.diagnostics).toEqual([]);
+    const m = new Machine();
+    m.env.state = { ...m.env.state, files: new Map([['KEEP.TXT', new Uint8Array(3)]]) };
+    m.load(result, 'test.asm');
+    m.run(1000);
+    expect(m.env.state.handles.size).toBe(15);
+    expect(m.cpu.regs[0]).toBe(4); // AX: too many open files
+    expect(m.env.state.files.get('KEEP.TXT')).toHaveLength(3);
+  });
+});
