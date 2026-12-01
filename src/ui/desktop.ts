@@ -1,12 +1,15 @@
 /**
  * Tauri integration: native file dialogs, the virtual disk as a real folder,
- * the window title and the unsaved-changes guard. Every caller checks isTauri()
+ * the window title, the unsaved-changes guard and updates. Every caller checks isTauri()
  * first, so the plain Vite build keeps using the browser APIs.
  */
 import { appDataDir, join } from '@tauri-apps/api/path';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { message, open, save } from '@tauri-apps/plugin-dialog';
 import { mkdir, readDir, readFile, readTextFile, remove, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { relaunch } from '@tauri-apps/plugin-process';
+import { check, type Update } from '@tauri-apps/plugin-updater';
+import { APP_VERSION } from '../version';
 import { store } from './store';
 
 const baseName = (path: string) => path.split(/[\\/]/).pop()!;
@@ -150,6 +153,48 @@ async function settleDocument(commands: Commands): Promise<boolean> {
   if (choice === buttons.yes) await commands.save();
   // still dirty: cancelled, or the save was abandoned or failed
   return !store.dirty;
+}
+
+const notice = (icon: 'info' | 'warn', text: string) => store.showMessage({ title: 'message', icon, text });
+
+/** Installs a downloaded release. Restarting skips the close guard, so unsaved edits block it. */
+async function installUpdate(update: Update): Promise<void> {
+  const blocked = () => {
+    if (store.dirty) notice('warn', `save ${store.fileName} first, then check for an update again.`);
+    return store.dirty;
+  };
+  if (blocked()) return;
+  try {
+    notice('info', `downloading emu8086 ${update.version}...`);
+    await update.download();
+    // the user may have typed while it was downloading
+    if (blocked()) return;
+    store.persistDocument();
+    await queue;
+    await update.install();
+    await relaunch();
+  } catch (err) {
+    notice('warn', `the update failed:\n${err}`);
+  }
+}
+
+/** Looks for a newer GitHub release. The check at start-up is silent unless there is one. */
+export async function checkForUpdate(atStartup = false): Promise<void> {
+  try {
+    const update = await check();
+    if (!update) {
+      if (!atStartup) notice('info', `emu8086 ${APP_VERSION} is the latest version.`);
+      return;
+    }
+    store.askConfirm({
+      title: 'message',
+      icon: 'info',
+      text: `emu8086 ${update.version} is available (you have ${APP_VERSION}).\ndownload it and restart now?`,
+      buttons: [{ label: 'update', default: true, action: () => void installUpdate(update) }, { label: 'later' }],
+    });
+  } catch (err) {
+    if (!atStartup) notice('warn', `could not check for an update:\n${err}`);
+  }
 }
 
 export async function initDesktop(commands: Commands): Promise<void> {

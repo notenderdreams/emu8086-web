@@ -27,6 +27,10 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($version)"
             exit 1
           fi
+      - name: Check that the updater key is configured
+        run: |
+          node -e "process.exit(require('./src-tauri/tauri.conf.json').plugins.updater.pubkey ? 0 : 1)" ||
+            { echo "::error::plugins.updater.pubkey is empty, see docs/DEVELOPMENT.md (Releases)"; exit 1; }
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run test
@@ -72,10 +76,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_SIGNING_IDENTITY: '-'    # ad-hoc signature; no Apple developer certificate
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: emu8086 v__VERSION__
           releaseBody: Download the installer for your system from the assets below.
           releaseDraft: true    # see LICENSE section 5(b) before publishing
-          uploadUpdaterJson: false
-          args: ${{ matrix.args }}
+          uploadUpdaterJson: true # latest.json, which installed apps read
+          args: --config src-tauri/tauri.updater.conf.json ${{ matrix.args }}

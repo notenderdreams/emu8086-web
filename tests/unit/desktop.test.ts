@@ -1,9 +1,11 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const tauri = vi.hoisted(() => ({
   close: null as null | ((e: { preventDefault(): void }) => Promise<void>),
   choice: '',
   write: async (_path: string) => {},
+  update: null as null | { version: string; download(): Promise<void>; install(): Promise<void> },
+  relaunched: 0,
 }));
 
 vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => '/data', join: async (...p: string[]) => p.join('/') }));
@@ -14,6 +16,8 @@ vi.mock('@tauri-apps/api/window', () => ({
     onDragDropEvent: async () => {},
   }),
 }));
+vi.mock('@tauri-apps/plugin-updater', () => ({ check: async () => tauri.update }));
+vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: async () => void tauri.relaunched++ }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ message: async () => tauri.choice, open: async () => null, save: async () => null }));
 vi.mock('@tauri-apps/plugin-fs', () => ({
   mkdir: async () => {}, readDir: async () => [], readFile: async () => new Uint8Array(), readTextFile: async () => '',
@@ -21,7 +25,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }));
 
 import { checkForUpdate, discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
-import { hostName, initDesktop } from '../../src/ui/desktop';
+import { checkForUpdate as checkAtStartup, hostName, initDesktop } from '../../src/ui/desktop';
 import { store } from '../../src/ui/store';
 
 let text = '';
@@ -111,11 +115,45 @@ describe('virtual disk host names', () => {
 });
 
 describe('check for an update', () => {
-  it('does not claim the desktop app runs from the web', () => {
+  const release = () => (tauri.update = { version: '9.0.0', download: async () => {}, install: vi.fn(async () => {}) });
+  const accept = async () => {
+    await vi.waitFor(() => expect(store.confirm?.text).toContain('9.0.0 is available'));
+    store.confirm!.buttons![0].action!();
+  };
+
+  beforeEach(() => {
+    store.confirm = null;
+    store.message = null;
+    tauri.relaunched = 0;
+    tauri.write = async () => {};
     vi.stubGlobal('isTauri', true);
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it('installs and restarts after confirmation', async () => {
+    const update = release();
+    store.dirty = false;
     checkForUpdate();
-    vi.unstubAllGlobals();
-    expect(store.message?.text).toContain('does not check for updates');
-    expect(store.message?.text).not.toContain('web');
+    await accept();
+    await vi.waitFor(() => expect(tauri.relaunched).toBe(1));
+    expect(update.install).toHaveBeenCalled();
+  });
+
+  it('does not restart over unsaved changes', async () => {
+    const update = release();
+    store.dirty = true;
+    checkForUpdate();
+    await accept();
+    expect(store.message?.text).toContain('save');
+    expect(update.install).not.toHaveBeenCalled();
+    expect(tauri.relaunched).toBe(0);
+  });
+
+  it('says so when there is nothing newer, but not at start-up', async () => {
+    tauri.update = null;
+    await checkAtStartup(true);
+    expect(store.message).toBeNull();
+    checkForUpdate();
+    await vi.waitFor(() => expect(store.message?.text).toContain('latest version'));
   });
 });
