@@ -332,11 +332,13 @@ export function openHelp(): void {
   window.open(new URL(DOCUMENTATION_URL, document.baseURI).href, 'emu8086-documentation');
 }
 
-/** help → check for an update: the browser version is always the one just loaded from the web. */
+/** help → check for an update: nothing to check; the browser version is current and the desktop app has no updater. */
 export function checkForUpdate(): void {
   store.showMessage({
     title: 'message',
     icon: 'info',
-    text: `this is emu8086 ${APP_VERSION}.\nemu8086-web runs from the web: every time the page is loaded it is the latest version.\nnothing needs to be installed or updated.`,
+    text: `this is emu8086 ${APP_VERSION}.\n${isTauri()
+      ? 'the desktop app does not check for updates by itself.'
+      : 'emu8086-web runs from the web: every time the page is loaded it is the latest version.\nnothing needs to be installed or updated.'}`,
   });
 }

@@ -20,7 +20,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   remove: async () => {}, writeFile: (path: string) => tauri.write(path), writeTextFile: async () => {},
 }));
 
-import { discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
+import { checkForUpdate, discardChanges, loadDocument, openHandle, saveFile } from '../../src/ui/actions';
 import { hostName, initDesktop } from '../../src/ui/desktop';
 import { store } from '../../src/ui/store';
 
@@ -107,5 +107,15 @@ describe('virtual disk host names', () => {
 
   it('leaves ordinary names alone', () => {
     expect(['CONFIG.SYS', 'TEST.TXT'].map(hostName)).toEqual(['CONFIG.SYS', 'TEST.TXT']);
+  });
+});
+
+describe('check for an update', () => {
+  it('does not claim the desktop app runs from the web', () => {
+    vi.stubGlobal('isTauri', true);
+    checkForUpdate();
+    vi.unstubAllGlobals();
+    expect(store.message?.text).toContain('does not check for updates');
+    expect(store.message?.text).not.toContain('web');
   });
 });
