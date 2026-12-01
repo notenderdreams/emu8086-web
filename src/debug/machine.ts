@@ -18,7 +18,6 @@ export const DEFAULT_HISTORY_LIMIT = 50_000;
 const HISTORY_WRITE_BUDGET = 8_000_000; // journaled numbers kept across all history entries
 
 interface HistoryEntry {
-  regs: Uint16Array; // 8 general + 4 segment + ip + flags
   /** Prefixes stepped over but not yet applied (EMU8086 stepping). */
   prefix: [number, number, number];
   halted: boolean;
@@ -28,18 +27,25 @@ interface HistoryEntry {
   stop: StopEvent | null;
   waiting: boolean;
   lastLine: number | null;
-  trafficLights: number;
-  ledDisplay: number;
-  printout: string;
-  temperature: number;
-  heaterOn: boolean;
-  simpleByte: number;
-  simpleWord: number;
+  /** Shared between steps until a device changes. */
+  devices: DeviceState;
 }
 
-/** Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. */
+const DEVICE_KEYS = ['trafficLights', 'ledDisplay', 'printout', 'temperature', 'heaterOn', 'simpleByte', 'simpleWord'] as const;
+type DeviceState = Pick<Machine, (typeof DEVICE_KEYS)[number]>;
+const NO_WRITES: number[] = [];
+
+/** 8 general + 4 segment registers, ip and flags. */
+const REGS = 14;
+const NO_PREFIX_STATE: [number, number, number] = [-1, 0, -1];
+
+/**
+ * Fixed-capacity ring buffer: O(1) push, pop-newest and drop-oldest. Registers of all entries share one buffer:
+ * a typed array per step costs several times its 28 bytes of payload.
+ */
 class HistoryRing {
   private items: (HistoryEntry | undefined)[];
+  private regs: Uint16Array;
   private start = 0;
   length = 0;
   /** Journaled numbers held by all entries. */
@@ -47,25 +53,29 @@ class HistoryRing {
 
   constructor(readonly capacity: number) {
     this.items = new Array(Math.max(0, capacity));
+    this.regs = new Uint16Array(Math.max(0, capacity) * REGS);
   }
 
-  push(e: HistoryEntry): void {
+  push(e: HistoryEntry, regs: Uint16Array): void {
     if (this.capacity <= 0) return;
     if (this.length === this.capacity) this.dropOldest();
-    this.items[(this.start + this.length) % this.capacity] = e;
+    const slot = (this.start + this.length) % this.capacity;
+    this.items[slot] = e;
+    this.regs.set(regs, slot * REGS);
     this.length++;
     this.writes += e.writes.length;
     while (this.writes > HISTORY_WRITE_BUDGET && this.length > 1) this.dropOldest();
   }
 
-  pop(): HistoryEntry | undefined {
+  /** `regs` of the result is a view that stays valid until the next push. */
+  pop(): { entry: HistoryEntry; regs: Uint16Array } | undefined {
     if (!this.length) return undefined;
     const i = (this.start + this.length - 1) % this.capacity;
     const e = this.items[i]!;
     this.items[i] = undefined;
     this.length--;
     this.writes -= e.writes.length;
-    return e;
+    return { entry: e, regs: this.regs.subarray(i * REGS, (i + 1) * REGS) };
   }
 
   private dropOldest(): void {
@@ -94,6 +104,12 @@ export interface StepOutcome {
   sleepMs?: number;
 }
 
+/** Almost every step has no pending prefix: share one tuple for those. */
+function compactPrefix(p: [number, number, number]): [number, number, number] {
+  const none = p[0] === NO_PREFIX_STATE[0] && p[1] === NO_PREFIX_STATE[1] && p[2] === NO_PREFIX_STATE[2];
+  return none ? NO_PREFIX_STATE : p;
+}
+
 export class Machine {
   readonly mem = new Memory();
   readonly cpu = new CPU(this.mem);
@@ -110,6 +126,9 @@ export class Machine {
   lastLine: number | null = null;
   readonly breakpoints = new Set<number>();
   private history = new HistoryRing(DEFAULT_HISTORY_LIMIT);
+  private devices: DeviceState | null = null;
+  /** Registers before the step being executed. */
+  private readonly stepRegs = new Uint16Array(REGS);
   /** Monotonic counter of state changes for UI subscribers. */
   revision = 0;
   /** Port I/O and service log (debug window). */
@@ -247,14 +266,13 @@ export class Machine {
     if (!this.program) return { executed: false, stop: null, waiting: false };
     if (this.stopEvent) return { executed: false, stop: this.stopEvent, waiting: false };
     const cpu = this.cpu;
-    const regs = new Uint16Array(14);
+    const regs = this.stepRegs;
     regs.set(cpu.regs, 0);
     regs.set(cpu.sregs, 8);
     regs[12] = cpu.ip;
     regs[13] = cpu.flags;
     const entry: HistoryEntry = {
-      regs,
-      prefix: cpu.getPrefixState(),
+      prefix: compactPrefix(cpu.getPrefixState()),
       halted: cpu.halted,
       count: cpu.instructionCount,
       writes: [],
@@ -262,13 +280,7 @@ export class Machine {
       stop: this.stopEvent,
       waiting: this.waiting,
       lastLine: this.lastLine,
-      trafficLights: this.trafficLights,
-      ledDisplay: this.ledDisplay,
-      printout: this.printout,
-      temperature: this.temperature,
-      heaterOn: this.heaterOn,
-      simpleByte: this.simpleByte,
-      simpleWord: this.simpleWord,
+      devices: this.snapshotDevices(),
     };
     this.mem.journal = entry.writes;
     let stop: StopEvent | null = null;
@@ -308,8 +320,15 @@ export class Machine {
     return { executed: true, stop, waiting, sleepMs };
   }
 
+  private snapshotDevices(): DeviceState {
+    const last = this.devices;
+    if (last && DEVICE_KEYS.every((k) => last[k] === this[k])) return last;
+    return (this.devices = Object.fromEntries(DEVICE_KEYS.map((k) => [k, this[k]])) as DeviceState);
+  }
+
   private pushHistory(entry: HistoryEntry): void {
-    this.history.push(entry);
+    if (entry.writes.length === 0) entry.writes = NO_WRITES;
+    this.history.push(entry, this.stepRegs);
   }
 
   /** Maximum number of steps kept for Step Back (0 disables history). Clears the current history. */
@@ -323,8 +342,9 @@ export class Machine {
 
   /** Reverts the most recent step exactly. Returns false when there is no history. */
   stepBack(): boolean {
-    const e = this.history.pop();
-    if (!e) return false;
+    const popped = this.history.pop();
+    if (!popped) return false;
+    const { entry: e, regs } = popped;
     const w = e.writes;
     for (let i = w.length - 2; i >= 0; i -= 2) this.mem.bytes[w[i]] = w[i + 1];
     this.mem.version++;
@@ -339,10 +359,10 @@ export class Machine {
       this.mem.dirtyHigh = Math.max(this.mem.dirtyHigh, hi);
     }
     const c = this.cpu;
-    c.regs.set(e.regs.subarray(0, 8));
-    c.sregs.set(e.regs.subarray(8, 12));
-    c.ip = e.regs[12];
-    c.flags = e.regs[13];
+    c.regs.set(regs.subarray(0, 8));
+    c.sregs.set(regs.subarray(8, 12));
+    c.ip = regs[12];
+    c.flags = regs[13];
     c.setPrefixState(e.prefix);
     c.halted = e.halted;
     c.instructionCount = e.count;
@@ -350,13 +370,7 @@ export class Machine {
     this.stopEvent = e.stop;
     this.waiting = e.waiting;
     this.lastLine = e.lastLine;
-    this.trafficLights = e.trafficLights;
-    this.ledDisplay = e.ledDisplay;
-    this.printout = e.printout;
-    this.temperature = e.temperature;
-    this.heaterOn = e.heaterOn;
-    this.simpleByte = e.simpleByte;
-    this.simpleWord = e.simpleWord;
+    Object.assign(this, e.devices);
     this.revision++;
     return true;
   }
